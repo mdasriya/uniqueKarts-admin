@@ -272,3 +272,13 @@ code {
     display: none;
   }
 }
+
+/* react-hot-toast: respect reduced-motion preferences for toast enter/exit
+   animations (library keyframes are named go*). Loading spinners are left
+   alone so in-progress states remain visible. */
+@media (prefers-reduced-motion: reduce) {
+  [role='status'] {
+    animation: none !important;
+    transition: none !important;
+  }
+}

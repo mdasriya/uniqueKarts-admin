@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { User } from '@/features/users/types/user.types'
+import { notify } from '@/lib/notify'
 
 interface UserDetailsDrawerProps {
   open: boolean
@@ -47,7 +48,6 @@ export default function UserDetailsDrawer({
   const [status, setStatus] = useState<string>('')
   const [role, setRole] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
     if (open) document.body.style.overflow = 'hidden'
@@ -75,11 +75,8 @@ export default function UserDetailsDrawer({
       role: role as User['role'],
       phone,
     })
-    setToast({ message: 'User updated successfully', type: 'success' })
-    setTimeout(() => {
-      setToast(null)
-      onClose()
-    }, 1200)
+    notify.success('User updated successfully', 'user-save')
+    onClose()
   }
 
   return (
@@ -286,25 +283,6 @@ export default function UserDetailsDrawer({
         </div>
       </aside>
 
-      {/* Toast */}
-      {toast && (
-        <div
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant shadow-2xl animate-in slide-in-from-bottom duration-200"
-        >
-          {toast.type === 'success' ? (
-            <span className="material-symbols-outlined text-[18px] text-primary">
-              check_circle
-            </span>
-          ) : (
-            <span className="material-symbols-outlined text-[18px] text-error">
-              error
-            </span>
-          )}
-          <span className="font-body-sm text-body-sm text-on-surface">
-            {toast.message}
-          </span>
-        </div>
-      )}
     </>
   )
 }

@@ -11,6 +11,7 @@ import { categoryService } from '@/features/categories/services/categoryService'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { notify } from '@/lib/notify'
 
 interface CategoryOption {
   id: string
@@ -128,10 +129,21 @@ export default function ProductFormPage({ mode: modeProp }: ProductFormPageProps
     setGeneralError(null)
     setError(null)
     try {
+      // Loading -> success toast on the mutation only. The global Toaster
+      // lives at the app root, so the success toast survives navigation.
+      // Errors stay inline (fieldErrors/generalError below) — no error toast.
       if (mode === 'create') {
-        await productService.createProduct(values)
+        await notify.run(
+          productService.createProduct(values),
+          { loading: 'Creating product...', success: 'Product created successfully' },
+          'product-save',
+        )
       } else {
-        await productService.updateProduct(productId, values)
+        await notify.run(
+          productService.updateProduct(productId, values),
+          { loading: 'Updating product...', success: 'Product updated successfully' },
+          'product-save',
+        )
       }
       navigate('/products')
     } catch (err) {
@@ -189,8 +201,8 @@ export default function ProductFormPage({ mode: modeProp }: ProductFormPageProps
               onClick={handleClose}
               className="inline-flex items-center gap-1.5 font-body-sm text-body-sm text-secondary hover:text-on-surface transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Products</span>
+              {/* <ArrowLeft className="w-4 h-4" /> */}
+              {/* <span>Back to Products</span> */}
             </button>
             <div className="flex flex-wrap items-start sm:items-center gap-3 min-w-0">
               <div className="min-w-0 flex-1">

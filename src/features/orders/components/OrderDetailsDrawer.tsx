@@ -5,6 +5,7 @@ import OrderCustomerDelivery from '@/features/orders/components/OrderCustomerDel
 import OrderLineItems from '@/features/orders/components/OrderLineItems'
 import OrderPaymentSummary from '@/features/orders/components/OrderPaymentSummary'
 import OrderFulfillmentForm from '@/features/orders/components/OrderFulfillmentForm'
+import { notify } from '@/lib/notify'
 
 interface OrderDetailsDrawerProps {
   open: boolean
@@ -43,7 +44,6 @@ export default function OrderDetailsDrawer({
   const [lifecycleStage, setLifecycleStage] = useState<string>('')
   const [trackingNumber, setTrackingNumber] = useState<string>('')
   const [internalNotes, setInternalNotes] = useState<string>('')
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
 
   useEffect(() => {
     if (open) document.body.style.overflow = 'hidden'
@@ -71,11 +71,8 @@ export default function OrderDetailsDrawer({
       trackingNumber: trackingNumber || null,
       internalNotes,
     })
-    setToast({ message: 'Order updated & dispatched successfully', type: 'success' })
-    setTimeout(() => {
-      setToast(null)
-      onClose()
-    }, 1200)
+    notify.success('Order updated & dispatched successfully', 'order-save')
+    onClose()
   }
 
   const handlePrint = () => {
@@ -83,8 +80,7 @@ export default function OrderDetailsDrawer({
   }
 
   const handleResend = () => {
-    setToast({ message: 'Confirmation email resent', type: 'success' })
-    setTimeout(() => setToast(null), 1200)
+    notify.success('Confirmation email resent', 'order-resend-email')
   }
 
   const dateParts = order.date.split(' • ')
@@ -210,25 +206,6 @@ export default function OrderDetailsDrawer({
         </div>
       </aside>
 
-      {/* Toast */}
-      {toast && (
-        <div
-          className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg bg-surface-container-lowest border border-outline-variant shadow-2xl animate-in slide-in-from-bottom duration-200"
-        >
-          {toast.type === 'success' ? (
-            <span className="material-symbols-outlined text-[18px] text-primary">
-              check_circle
-            </span>
-          ) : (
-            <span className="material-symbols-outlined text-[18px] text-error">
-              error
-            </span>
-          )}
-          <span className="font-body-sm text-body-sm text-on-surface">
-            {toast.message}
-          </span>
-        </div>
-      )}
     </>
   )
 }

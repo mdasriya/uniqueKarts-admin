@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { categoryService } from '@/features/categories/services/categoryService'
 import type { Category } from '@/features/categories/types/category.types'
+import { notify } from '@/lib/notify'
 
 const STATUS_BADGE_CONFIG: Record<
   string,
@@ -82,10 +83,6 @@ export default function CategoriesTable({
   } | null>(null)
 
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null)
-  const [toast, setToast] = useState<{
-    message: string
-    type: 'success' | 'error'
-  } | null>(null)
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -106,11 +103,6 @@ export default function CategoriesTable({
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [])
-
-  const showToast = useCallback((message: string, type: 'success' | 'error') => {
-    setToast({ message, type })
-    setTimeout(() => setToast(null), 4000)
   }, [])
 
   const handleOpenDropdown = useCallback(
@@ -134,27 +126,24 @@ export default function CategoriesTable({
     try {
       if (action === 'activate') {
         await categoryService.updateCategory(id, { is_active: true })
-        showToast(`Category "${name}" activated successfully`, 'success')
+        notify.success(`Category "${name}" activated successfully`, `category-${action}-${id}`)
         onActivated?.(id)
       } else if (action === 'deactivate') {
         await categoryService.updateCategory(id, { is_active: false })
-        showToast(`Category "${name}" deactivated successfully`, 'success')
+        notify.success(`Category "${name}" deactivated successfully`, `category-${action}-${id}`)
         onDeactivated?.(id)
       } else if (action === 'delete') {
         await categoryService.deleteCategory(id)
-        showToast(`Category "${name}" deleted successfully`, 'success')
+        notify.success(`Category "${name}" deleted successfully`, `category-${action}-${id}`)
         onDeleted?.(id)
       }
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Action failed. Please try again.',
-        'error'
-      )
+      notify.error(err, 'Action failed. Please try again.', `category-${action}-${id}`)
     } finally {
       setActionLoadingId(null)
       setConfirmAction(null)
     }
-  }, [confirmAction, onActivated, onDeactivated, onDeleted, showToast])
+  }, [confirmAction, onActivated, onDeactivated, onDeleted])
 
   const handleCancelAction = useCallback(() => {
     setConfirmAction(null)
@@ -452,22 +441,6 @@ export default function CategoriesTable({
         </>
       )}
 
-      {toast && (
-        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg border">
-          {toast.type === 'success' ? (
-            <div className="w-5 h-5 rounded-full bg-success flex items-center justify-center">
-              <span className="text-[10px] text-on-success">✓</span>
-            </div>
-          ) : (
-            <div className="w-5 h-5 rounded-full bg-error flex items-center justify-center">
-              <span className="text-[10px] text-on-error">!</span>
-            </div>
-          )}
-          <span className="font-body-sm text-body-sm text-on-surface">
-            {toast.message}
-          </span>
-        </div>
-      )}
     </>
   )
 }

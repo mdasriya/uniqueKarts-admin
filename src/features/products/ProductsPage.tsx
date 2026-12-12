@@ -17,6 +17,7 @@ import ProductsTable from '@/features/products/components/ProductsTable'
 import ProductsTableSkeleton from '@/features/products/components/ProductsTableSkeleton'
 import ProductPagination from '@/features/products/components/ProductPagination'
 import PermanentDeleteDialog from '@/features/products/components/PermanentDeleteDialog'
+import { notify } from '@/lib/notify'
 import { Package, Store, AlertTriangle, FileEdit } from 'lucide-react'
 
 const INITIAL_FILTERS = {
@@ -52,17 +53,8 @@ export default function ProductsPage() {
   >(null)
   const [isPermanentDeleteLoading, setIsPermanentDeleteLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [toast, setToast] = useState<{
-    message: string
-    type: 'success' | 'error'
-  } | null>(null)
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
   const navigate = useNavigate()
-
-  const showToast = useCallback((message: string, type: 'success' | 'error') => {
-    setToast({ message, type })
-    setTimeout(() => setToast(null), 4000)
-  }, [])
 
   const closeAllMenus = () => setOpenMenuIds(new Set())
 
@@ -177,13 +169,13 @@ export default function ProductsPage() {
       }
       setArchiveProduct(null)
       setSelectedIds((prev) => prev.filter((id) => id !== archiveProduct?.id))
-      showToast(`Product "${archiveProduct.name}" archived successfully`, 'success')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to archive product')
-      showToast(
-        err instanceof Error ? err.message : 'Failed to archive product',
-        'error'
+      notify.success(
+        `Product "${archiveProduct.name}" archived successfully`,
+        `archive-${archiveProduct.id}`,
       )
+    } catch (err) {
+      // Toast only (no duplicate inline banner); dialog stays open for retry.
+      notify.error(err, 'Failed to archive product', `archive-${archiveProduct.id}`)
     } finally {
       setArchiveLoading(false)
     }
@@ -205,14 +197,16 @@ export default function ProductsPage() {
       }
       setProductToPermanentlyDelete(null)
       setSelectedIds((prev) => prev.filter((pid) => pid !== id))
-      showToast(`Product "${product.name}" permanently deleted`, 'success')
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to permanently delete product'
+      notify.success(
+        `Product "${product.name}" permanently deleted`,
+        `permanent-delete-${product.id}`,
       )
-      showToast(
-        err instanceof Error ? err.message : 'Failed to permanently delete product',
-        'error'
+    } catch (err) {
+      // Toast only (no duplicate inline banner).
+      notify.error(
+        err,
+        'Failed to permanently delete product',
+        `permanent-delete-${product.id}`,
       )
       // Keep the dialog open so the user can retry or cancel after a failure.
     } finally {
@@ -350,22 +344,6 @@ export default function ProductsPage() {
         onConfirm={confirmPermanentDelete}
         isLoading={isPermanentDeleteLoading}
       />
-      {toast && (
-        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg border">
-          {toast.type === 'success' ? (
-            <div className="w-5 h-5 rounded-full bg-success flex items-center justify-center">
-              <span className="text-[10px] text-on-success">✓</span>
-            </div>
-          ) : (
-            <div className="w-5 h-5 rounded-full bg-error flex items-center justify-center">
-              <span className="text-[10px] text-on-error">!</span>
-            </div>
-          )}
-          <span className="font-body-sm text-body-sm text-on-surface">
-            {toast.message}
-          </span>
-        </div>
-      )}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import CategoryFilters from '@/features/categories/components/CategoryFilters'
 import CategoriesTable from '@/features/categories/components/CategoriesTable'
 import CategoryPagination from '@/features/categories/components/CategoryPagination'
 import CategoryFormDrawer from '@/features/categories/components/CategoryFormDrawer'
+import { notify } from '@/lib/notify'
 
 const INITIAL_FILTERS = {
   search: '',
@@ -117,28 +118,39 @@ export default function CategoriesPage() {
     setFieldErrors({})
     setGeneralError(null)
     try {
+      // Loading -> success toast on the mutation only (errors stay inline in
+      // the drawer via fieldErrors/generalError; refetch failures below must
+      // not flip a successful save into an error toast).
       if (editingCategory) {
-        await categoryService.updateCategory(editingCategory.id, {
-          name: values.name,
-          slug: values.slug,
-          description: values.description || null,
-          parent_id: values.parentId === '' ? null : values.parentId,
-          image_url: values.imageUrl || null,
-          is_active: values.isActive,
-          sort_order: values.sortOrder,
-        })
+        await notify.run(
+          categoryService.updateCategory(editingCategory.id, {
+            name: values.name,
+            slug: values.slug,
+            description: values.description || null,
+            parent_id: values.parentId === '' ? null : values.parentId,
+            image_url: values.imageUrl || null,
+            is_active: values.isActive,
+            sort_order: values.sortOrder,
+          }),
+          { loading: 'Updating category...', success: 'Category updated successfully' },
+          'category-save',
+        )
         setIsEditCategoryOpen(false)
         setEditingCategory(null)
       } else {
-        await categoryService.createCategory({
-          name: values.name,
-          slug: values.slug,
-          description: values.description || null,
-          parent_id: values.parentId === '' ? null : values.parentId,
-          image_url: values.imageUrl || null,
-          is_active: values.isActive,
-          sort_order: values.sortOrder,
-        })
+        await notify.run(
+          categoryService.createCategory({
+            name: values.name,
+            slug: values.slug,
+            description: values.description || null,
+            parent_id: values.parentId === '' ? null : values.parentId,
+            image_url: values.imageUrl || null,
+            is_active: values.isActive,
+            sort_order: values.sortOrder,
+          }),
+          { loading: 'Creating category...', success: 'Category created successfully' },
+          'category-save',
+        )
         setIsAddCategoryOpen(false)
       }
       await fetchLookup()

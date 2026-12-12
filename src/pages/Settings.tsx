@@ -5,6 +5,7 @@ import {
   Save,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { notify } from '@/lib/notify'
 
 export default function SettingsPage() {
   const [currency, setCurrency] = useState('EUR')
@@ -43,9 +44,24 @@ export default function SettingsPage() {
 
   const handleSave = () => {
     setIsSaving(true)
-    setTimeout(() => {
-      setIsSaving(false)
-    }, 1500)
+    // NOTE: Settings has no backend persistence yet (local state only);
+    // this wraps the existing simulated save with toast.promise feedback.
+    const savePromise = new Promise<void>((resolve) => {
+      setTimeout(resolve, 1500)
+    })
+    void notify
+      .promise(
+        savePromise,
+        {
+          loading: 'Saving settings...',
+          success: 'Settings saved successfully',
+          error: 'Failed to save settings',
+        },
+        'settings-save',
+      )
+      .finally(() => {
+        setIsSaving(false)
+      })
   }
 
   return (

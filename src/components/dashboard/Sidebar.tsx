@@ -85,15 +85,14 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <aside
       className={cn(
-        // Sidebar rail: full viewport height, 260px wide, shrink-0 so it never squeezes.
-        'left-0 top-0 z-50 w-[260px] shrink-0 flex flex-col',
+        // Fixed viewport sidebar rail: 260px wide, full viewport height, anchored at (0, 0).
+        // Desktop stays fixed in the viewport so main content scrolls independently;
+        // mobile slides in as a drawer controlled by isOpen.
+        'fixed top-0 left-0 h-[100dvh] w-[260px] shrink-0 flex flex-col bg-surface-container-low',
         'shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out',
-        // Mobile drawer: fixed, slides in from the left edge when open.
-        'fixed h-full bg-surface-container-low',
+        'z-50 lg:z-30',
         isOpen ? 'translate-x-0' : '-translate-x-full',
-        // Desktop: sticky sidebar anchored at viewport top, full viewport height,
-        // stationary while main content scrolls independently.
-        'lg:sticky lg:top-0 lg:h-[100dvh] lg:z-auto lg:translate-x-0',
+        'lg:translate-x-0',
       )}
       aria-label="Navigation"
     >
@@ -116,14 +115,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         </button>
       </div>
       {/* SidebarContent: scrollable navigation groups. Internal overflow only; header/footer stay fixed. */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-2 mt-6 shrink-0">
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 mt-6">
         <nav className="flex flex-col gap-0.5">
           <SectionLabel>Main Overview</SectionLabel>
           {MAIN_ITEMS.map((item) => (
             <NavLink
               key={item.href}
               item={item}
-              isActive={location.pathname === item.href}
+              isActive={
+                item.href === '/products'
+                  ? location.pathname.startsWith('/products') ||
+                    location.pathname.startsWith('/admin/products')
+                  : location.pathname === item.href
+              }
               onClose={handleClose}
             />
           ))}

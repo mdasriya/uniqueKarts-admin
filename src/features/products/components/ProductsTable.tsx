@@ -34,7 +34,10 @@ interface ProductsTableProps {
   selectedIds: string[]
   onSelect: (id: string, checked: boolean) => void
   onSelectAll: (checked: boolean) => void
-  onRowAction: (action: 'view' | 'edit' | 'inventory' | 'archive', product: Product) => void
+  onRowAction: (
+    action: 'view' | 'edit' | 'inventory' | 'archive' | 'permanent-delete',
+    product: Product,
+  ) => void
   openMenuIds: Set<string>
   onToggleMenu: (id: string) => void
 }

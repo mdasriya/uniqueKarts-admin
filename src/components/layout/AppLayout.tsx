@@ -34,23 +34,23 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-surface overflow-hidden">
-      {/* Desktop: persistent sidebar (static flex child, 260px) with main taking the remaining width.
-          Mobile: slide-in drawer controlled by isSidebarOpen, with a backdrop and body scroll lock. */}
+    <div className="h-[100dvh] w-full bg-surface overflow-hidden lg:pl-[260px]">
+      {/* Desktop: fixed viewport sidebar (260px, left-0 top-0 h-[100dvh]); main area offset via lg:pl-[260px].
+          Mobile: slide-in drawer controlled by isSidebarOpen, with backdrop and body scroll lock. */}
       <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+      {/* Mobile backdrop: covers header and main content when the drawer is open. */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
+          onClick={closeSidebar}
+          aria-hidden="true"
+        />
+      )}
+      <div className="h-full min-w-0 flex flex-col overflow-hidden">
         <Header onToggleSidebar={toggleSidebar} />
         <main
-          className="flex-1 min-w-0 min-h-0 overflow-y-auto pt-20 lg:pt-24 bg-surface px-6 py-6"
+          className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden bg-surface px-6 py-6"
         >
-          {/* Mobile backdrop: only present when the drawer is open, never blurs the desktop dashboard. */}
-          {isSidebarOpen && (
-            <div
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden"
-              onClick={closeSidebar}
-              aria-hidden="true"
-            />
-          )}
           <Outlet />
         </main>
       </div>

@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import ProductDetailsView from '@/features/products/components/ProductDetailsView'
 
 interface VariantAttribute {
   key: string
@@ -71,11 +72,12 @@ interface CategoryOption {
 }
 
 interface ProductFormProps {
+  mode?: 'create' | 'edit' | 'view'
   editingProduct?: BackendProductDetail | null
   availableCategories: CategoryOption[]
   fieldErrors?: Record<string, string>
   generalError?: string | null
-  onSave: (values: ProductCreateInput) => void
+  onSave?: (values: ProductCreateInput) => void | Promise<void>
   onClose: () => void
 }
 
@@ -92,6 +94,7 @@ function slugify(text: string): string {
 }
 
 export default function ProductForm({
+  mode: modeProp,
   editingProduct,
   availableCategories = [],
   fieldErrors = {},
@@ -99,6 +102,8 @@ export default function ProductForm({
   onSave,
   onClose,
 }: ProductFormProps) {
+  const mode = modeProp ?? (editingProduct ? 'edit' : 'create')
+  const isViewMode = mode === 'view'
   const [form, setForm] = useState({
     name: '',
     slug: '',
@@ -218,8 +223,10 @@ export default function ProductForm({
   }, [editingProduct])
 
   useEffect(() => {
-    nameInputRef.current?.focus()
-  }, [])
+    if (!isViewMode) {
+      nameInputRef.current?.focus()
+    }
+  }, [isViewMode])
 
   const handleNameChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -342,6 +349,7 @@ export default function ProductForm({
   }, [form, categories, variants, images, attributes])
 
   const handleSave = async () => {
+    if (isViewMode || !onSave) return
     if (!validate()) return
     setIsLoading(true)
     try {
@@ -565,6 +573,10 @@ export default function ProductForm({
       ),
     [variants],
   )
+
+  if (isViewMode && editingProduct) {
+    return <ProductDetailsView product={editingProduct} />
+  }
 
   return (
     <div className="flex-1 overflow-y-auto px-6 py-6 space-y-7">

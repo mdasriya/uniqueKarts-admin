@@ -16,9 +16,8 @@ import ProductFilters from '@/features/products/components/ProductFilters'
 import ProductsTable from '@/features/products/components/ProductsTable'
 import ProductsTableSkeleton from '@/features/products/components/ProductsTableSkeleton'
 import ProductPagination from '@/features/products/components/ProductPagination'
-import ProductDetailsDialog from '@/features/products/components/ProductDetailsDialog'
 import PermanentDeleteDialog from '@/features/products/components/PermanentDeleteDialog'
-import { Package, Store, AlertTriangle, FileEdit, Trash2 } from 'lucide-react'
+import { Package, Store, AlertTriangle, FileEdit } from 'lucide-react'
 
 const INITIAL_FILTERS = {
   search: '',
@@ -45,7 +44,6 @@ export default function ProductsPage() {
   const [pageSize, setPageSize] = useState(20)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [openMenuIds, setOpenMenuIds] = useState<Set<string>>(new Set())
-  const [detailProduct, setDetailProduct] = useState<Product | null>(null)
   const [archiveProduct, setArchiveProduct] = useState<Product | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [archiveLoading, setArchiveLoading] = useState(false)
@@ -140,7 +138,8 @@ export default function ProductsPage() {
   ) => {
     switch (action) {
       case 'view':
-        setDetailProduct(product)
+        navigate(`/admin/products/${product.id}/view`)
+        closeAllMenus()
         break
       case 'edit':
       case 'inventory': {
@@ -310,11 +309,6 @@ export default function ProductsPage() {
           </section>
         </>
       )}
-      <ProductDetailsDialog
-        open={!!detailProduct}
-        onClose={() => setDetailProduct(null)}
-        product={detailProduct}
-      />
       {archiveProduct && (
         <div
           className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center"

@@ -64,7 +64,7 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
 
   return (
     <header
-      className="fixed top-0 right-0 z-40 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-6 lg:left-[260px] left-0"
+      className="relative z-[35] shrink-0 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex items-center justify-between px-6"
     >
       <div className="flex items-center gap-1 lg:pl-4 pl-2">
         <button

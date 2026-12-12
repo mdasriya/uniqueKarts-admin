@@ -49,9 +49,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface">
-      <main className="relative pt-16 bg-surface min-h-screen px-6 py-6 pl-0 lg:pl-[260px]">
-        <div className="max-w-6xl mx-auto w-full flex flex-col gap-8 pb-20">
+    <div className="max-w-6xl mx-auto w-full flex flex-col gap-8 pb-20">
           <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
             <div className="flex flex-col gap-1 max-w-2xl">
               <div className="flex items-center gap-2">
@@ -587,8 +585,6 @@ export default function SettingsPage() {
               </button>
             </div>
           </aside>
-        </div>
-      </main>
     </div>
   )
 }

@@ -3,10 +3,9 @@ import {
   useEffect,
   useState,
 } from 'react'
+import { useNavigate } from 'react-router'
 import type {
-  BackendProductDetail,
   Product,
-  ProductCreateInput,
   SortOption,
 } from '@/features/products/types/product.types'
 import { productService } from '@/features/products/services/productService'
@@ -18,8 +17,8 @@ import ProductsTable from '@/features/products/components/ProductsTable'
 import ProductsTableSkeleton from '@/features/products/components/ProductsTableSkeleton'
 import ProductPagination from '@/features/products/components/ProductPagination'
 import ProductDetailsDialog from '@/features/products/components/ProductDetailsDialog'
-import ProductFormDrawer from '@/features/products/components/ProductFormDrawer'
-import { Package, Store, AlertTriangle, FileEdit } from 'lucide-react'
+import PermanentDeleteDialog from '@/features/products/components/PermanentDeleteDialog'
+import { Package, Store, AlertTriangle, FileEdit, Trash2 } from 'lucide-react'
 
 const INITIAL_FILTERS = {
   search: '',
@@ -47,21 +46,20 @@ export default function ProductsPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [openMenuIds, setOpenMenuIds] = useState<Set<string>>(new Set())
   const [detailProduct, setDetailProduct] = useState<Product | null>(null)
-  const [editingProduct, setEditingProduct] = useState<BackendProductDetail | null>(
-    null
-  )
   const [archiveProduct, setArchiveProduct] = useState<Product | null>(null)
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [archiveLoading, setArchiveLoading] = useState(false)
+  const [productToPermanentlyDelete, setProductToPermanentlyDelete] = useState<
+    Product | null
+  >(null)
+  const [isPermanentDeleteLoading, setIsPermanentDeleteLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [generalError, setGeneralError] = useState<string | null>(null)
   const [toast, setToast] = useState<{
     message: string
     type: 'success' | 'error'
   } | null>(null)
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
+  const navigate = useNavigate()
 
   const showToast = useCallback((message: string, type: 'success' | 'error') => {
     setToast({ message, type })
@@ -73,8 +71,6 @@ export default function ProductsPage() {
   const fetchProducts = useCallback(async () => {
     setIsLoading(true)
     setError(null)
-    setFieldErrors({})
-    setGeneralError(null)
     try {
       const response = await productService.listProducts({
         search: filters.search || undefined,
@@ -134,100 +130,30 @@ export default function ProductsPage() {
   }
 
   const handleAddProduct = () => {
-    setIsAddProductOpen(true)
-    setEditingProduct(null)
-    setFieldErrors({})
-    setGeneralError(null)
+    navigate('/products/create')
     closeAllMenus()
   }
 
-  const handleSaveProduct = async (values: ProductCreateInput) => {
-    setIsLoading(true)
-    setFieldErrors({})
-    setGeneralError(null)
-    setError(null)
-    try {
-      const isNew = editingProduct === null
-      if (isNew) {
-        await productService.createProduct(values)
-      } else {
-        await productService.updateProduct(editingProduct.id, values)
-      }
-      await fetchProducts()
-      showToast(
-        isNew ? 'Product created successfully' : 'Product updated successfully',
-        'success',
-      )
-      setEditingProduct(null)
-      setIsAddProductOpen(false)
-    } catch (err) {
-      const status = (err as any)?.status
-      const body = (err as any)?.body
-
-      // Field-level 422 validation errors from the backend.
-      if (status === 422 && body?.errors) {
-        const nextFieldErrors: Record<string, string> = {}
-        let nextGeneralError = null
-        for (const [field, messages] of Object.entries(
-          body.errors as Record<string, string[]>,
-        )) {
-          const msg = Array.isArray(messages) ? messages[0] : String(messages)
-          if (field === 'request') {
-            nextGeneralError = msg
-          } else {
-            nextFieldErrors[field] = msg
-          }
-        }
-        setFieldErrors(nextFieldErrors)
-        setGeneralError(nextGeneralError || 'Validation failed. Please check the form.')
-        return
-      }
-
-      const message =
-        err instanceof Error ? err.message : 'Failed to save product'
-      setError(message)
-      // Also surface the error inside the open drawer so the user sees why
-      // the save failed without the drawer closing.
-      setGeneralError(message)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   const handleRowAction = async (
-    action: 'view' | 'edit' | 'inventory' | 'archive',
+    action: 'view' | 'edit' | 'inventory' | 'archive' | 'permanent-delete',
     product: Product
   ) => {
     switch (action) {
       case 'view':
         setDetailProduct(product)
         break
-      case 'edit': {
-        try {
-          const detail = await productService.getProduct(product.id)
-          setEditingProduct(detail)
-          setIsAddProductOpen(true)
-          setFieldErrors({})
-          setGeneralError(null)
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'Failed to load product')
-        }
-        break
-      }
+      case 'edit':
       case 'inventory': {
-        try {
-          const detail = await productService.getProduct(product.id)
-          setEditingProduct(detail)
-          setIsAddProductOpen(true)
-          setFieldErrors({})
-          setGeneralError(null)
-        } catch (err) {
-          setError(err instanceof Error ? err.message : 'Failed to load product')
-        }
+        navigate(`/products/${product.id}/edit`)
+        closeAllMenus()
         break
       }
       case 'archive':
         setArchiveProduct(product)
+        break
+      case 'permanent-delete':
+        setProductToPermanentlyDelete(product)
+        closeAllMenus()
         break
     }
   }
@@ -261,6 +187,37 @@ export default function ProductsPage() {
       )
     } finally {
       setArchiveLoading(false)
+    }
+  }
+
+  const confirmPermanentDelete = async (id: string) => {
+    const product = products.find((p) => p.id === id)
+    if (!product) return
+    setIsPermanentDeleteLoading(true)
+    setError(null)
+    try {
+      await productService.permanentDeleteProduct(product.id)
+      // Refetch the list to get accurate totals and pagination from the backend.
+      const response = await fetchProducts()
+      const remaining = response.pagination.total_records
+      const totalPages = Math.max(1, Math.ceil(remaining / pageSize))
+      if (page > totalPages && page > 1) {
+        setPage(Math.max(1, totalPages))
+      }
+      setProductToPermanentlyDelete(null)
+      setSelectedIds((prev) => prev.filter((pid) => pid !== id))
+      showToast(`Product "${product.name}" permanently deleted`, 'success')
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to permanently delete product'
+      )
+      showToast(
+        err instanceof Error ? err.message : 'Failed to permanently delete product',
+        'error'
+      )
+      // Keep the dialog open so the user can retry or cancel after a failure.
+    } finally {
+      setIsPermanentDeleteLoading(false)
     }
   }
 
@@ -358,20 +315,6 @@ export default function ProductsPage() {
         onClose={() => setDetailProduct(null)}
         product={detailProduct}
       />
-      <ProductFormDrawer
-        open={isAddProductOpen}
-        onClose={() => {
-          setIsAddProductOpen(false)
-          setEditingProduct(null)
-          setFieldErrors({})
-          setGeneralError(null)
-        }}
-        onSave={handleSaveProduct}
-        editingProduct={editingProduct}
-        availableCategories={categories}
-        fieldErrors={fieldErrors}
-        generalError={generalError}
-      />
       {archiveProduct && (
         <div
           className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center"
@@ -406,6 +349,13 @@ export default function ProductsPage() {
           </div>
         </div>
       )}
+      <PermanentDeleteDialog
+        open={!!productToPermanentlyDelete}
+        onClose={() => setProductToPermanentlyDelete(null)}
+        product={productToPermanentlyDelete}
+        onConfirm={confirmPermanentDelete}
+        isLoading={isPermanentDeleteLoading}
+      />
       {toast && (
         <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg border">
           {toast.type === 'success' ? (

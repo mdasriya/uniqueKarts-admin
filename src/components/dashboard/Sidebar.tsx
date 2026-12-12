@@ -85,35 +85,39 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   return (
     <aside
       className={cn(
-        // Full-height sidebar anchored to the left edge of the viewport.
-        'fixed left-0 top-0 h-full w-[260px] shrink-0 bg-surface-container-low z-50 flex flex-col justify-between',
+        // Sidebar rail: full viewport height, 260px wide, shrink-0 so it never squeezes.
+        'left-0 top-0 z-50 w-[260px] shrink-0 flex flex-col',
         'shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out',
-        // Mobile drawer: slide in from the left when open, off-screen when closed.
+        // Mobile drawer: fixed, slides in from the left edge when open.
+        'fixed h-full bg-surface-container-low',
         isOpen ? 'translate-x-0' : '-translate-x-full',
-        // Desktop: persistent sidebar as a static flex child; main takes remaining width.
-        'lg:static lg:z-auto lg:translate-x-0',
+        // Desktop: sticky sidebar anchored at viewport top, full viewport height,
+        // stationary while main content scrolls independently.
+        'lg:sticky lg:top-0 lg:h-[100dvh] lg:z-auto lg:translate-x-0',
       )}
       aria-label="Navigation"
     >
-      <div className="flex flex-col">
-        <div className="h-16 px-4 flex items-center justify-between bg-surface-container-low">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-primary flex items-center justify-center rounded">
-              <Layout className="text-on-primary text-[16px]" />
-            </div>
-            <span className="font-headline-md text-headline-md text-on-surface tracking-tight">
-              uniqueKarts
-            </span>
+      {/* SidebarHeader: branding + mobile close trigger. shrink-0 so it never scrolls away. */}
+      <div className="h-16 px-4 flex items-center justify-between bg-surface-container-low shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 bg-primary flex items-center justify-center rounded">
+            <Layout className="text-on-primary text-[16px]" />
           </div>
-          <button
-            onClick={handleClose}
-            className="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-            aria-label="Close navigation"
-          >
-            <X className="text-[18px]" />
-          </button>
+          <span className="font-headline-md text-headline-md text-on-surface tracking-tight">
+            uniqueKarts
+          </span>
         </div>
-        <nav className="px-2 mt-6 flex flex-col gap-0.5">
+        <button
+          onClick={handleClose}
+          className="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+          aria-label="Close navigation"
+        >
+          <X className="text-[18px]" />
+        </button>
+      </div>
+      {/* SidebarContent: scrollable navigation groups. Internal overflow only; header/footer stay fixed. */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-2 mt-6 shrink-0">
+        <nav className="flex flex-col gap-0.5">
           <SectionLabel>Main Overview</SectionLabel>
           {MAIN_ITEMS.map((item) => (
             <NavLink
@@ -134,7 +138,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           ))}
         </nav>
       </div>
-      <div className="p-4 m-2 bg-surface-container flex flex-col gap-1 rounded-lg">
+      {/* SidebarFooter: status / account info. shrink-0 so it stays at the bottom. */}
+      <div className="p-4 m-2 bg-surface-container flex flex-col gap-1 rounded-lg shrink-0">
         <div className="flex items-center gap-1">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
           <span className="font-code-sm text-code-sm text-on-surface font-medium">

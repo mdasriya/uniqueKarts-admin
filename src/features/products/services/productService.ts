@@ -85,6 +85,10 @@ export const productService = {
     return apiClient.delete(`/admin/products/${id}`)
   },
 
+  async permanentDeleteProduct(id: string): Promise<void> {
+    return apiClient.delete(`/admin/products/${id}/permanent`)
+  },
+
   async updateProductStatus(
     id: string,
     status: string

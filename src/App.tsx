@@ -32,6 +32,7 @@ const router = createBrowserRouter([
           { path: 'about', element: <About /> },
           { path: 'products', element: <ProductsPage /> },
           { path: 'products/create', element: <CreateProductPage /> },
+          { path: 'products/:id/edit', element: <CreateProductPage /> },
           { path: 'categories', element: <CategoriesPage /> },
           { path: 'orders', element: <OrdersPage /> },
           { path: 'users', element: <UsersPage /> },

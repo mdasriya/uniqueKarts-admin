@@ -5,24 +5,33 @@ import {
   Archive,
   Edit,
   ShoppingBag,
+  Trash2,
   View,
 } from 'lucide-react'
 
-type RowAction = 'view' | 'edit' | 'inventory' | 'archive'
+type RowAction =
+  | 'view'
+  | 'edit'
+  | 'inventory'
+  | 'archive'
+  | 'permanent-delete'
 
 const ACTION_LABELS: Record<RowAction, string> = {
   view: 'View Details',
   edit: 'Edit Product',
   inventory: 'Manage Inventory',
   archive: 'Archive / Delete',
+  'permanent-delete': 'Permanently Delete',
 }
 
-const ACTION_ICONS: Record<RowAction, React.ComponentType<{ className?: string }>> = {
-  view: View,
-  edit: Edit,
-  inventory: ShoppingBag,
-  archive: Archive,
-}
+const ACTION_ICONS: Record<RowAction, React.ComponentType<{ className?: string }>> =
+  {
+    view: View,
+    edit: Edit,
+    inventory: ShoppingBag,
+    archive: Archive,
+    'permanent-delete': Trash2,
+  }
 
 interface ProductRowActionsProps {
   status: 'active' | 'draft' | 'archived'
@@ -43,7 +52,13 @@ export default function ProductRowActions({
   onAction,
   onClose,
 }: ProductRowActionsProps) {
-  const actions: RowAction[] = ['view', 'edit', 'inventory', 'archive']
+  const actions: RowAction[] = [
+    'view',
+    'edit',
+    'inventory',
+    'archive',
+    'permanent-delete',
+  ]
   const archiveLabel =
     status === 'archived' ? 'Restore Product' : 'Archive / Delete'
   const anchorRef = useRef<HTMLSpanElement>(null)

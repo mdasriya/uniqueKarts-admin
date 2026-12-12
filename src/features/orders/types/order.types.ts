@@ -1,72 +1,116 @@
-export type OrderStatus = 'paid' | 'shipped' | 'delivered' | 'pending' | 'refunded' | 'cancelled'
+/**
+ * Types mirroring the backend order Pydantic schemas
+ * (fastapi-image-upload/app/modules/order/schema.py).
+ * Money fields are Decimal in Python and serialize as strings ("140.00").
+ */
 
-export type PaymentStatus = 'paid' | 'pending' | 'refunded' | 'failed'
+export type OrderStatus =
+  | 'pending'
+  | 'confirmed'
+  | 'processing'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled'
 
-export type FulfillmentStatus = 'processing' | 'shipped' | 'delivered' | 'pending' | 'cancelled'
+export type PaymentStatus = 'pending' | 'paid' | 'failed'
 
-export type LifecycleStage = 'processing' | 'shipped' | 'delivered' | 'hold'
-
-export interface OrderLineItem {
+export interface BackendOrderItem {
   id: string
-  name: string
-  sku: string
-  variant?: string
+  order_id: string
+  product_id: string
+  variant_id: string | null
+  product_name: string
+  price: string
   quantity: number
-  unitPrice: number
-  imageUrl: string
+  total_price: string
+  image_url: string | null
+  created_at: string
 }
 
-export interface OrderAddress {
-  name: string
-  street: string
-  postalCode: string
-  city: string
-  country: string
-}
-
-export interface Order {
+export interface BackendOrder {
   id: string
-  date: string
-  customerName: string
-  customerEmail: string
-  customerPhone: string
-  customerInitials: string
-  customerAddress: OrderAddress
-  items: number
-  itemImages: string[]
-  lineItems: OrderLineItem[]
-  total: number
-  subtotal: number
-  shippingCost: number
-  vat: number
-  paymentStatus: PaymentStatus
-  paymentMethod: string
-  paymentProvider: string
-  paymentAuthStatus: string
-  fulfillmentStatus: FulfillmentStatus
-  carrier: string
-  deliveryInstructions: string
-  trackingNumber: string | null
-  trackingStatus: string
-  lifecycleStage: LifecycleStage
-  internalNotes: string
-}
-
-export type SortOption =
-  | 'newest'
-  | 'oldest'
-  | 'total_asc'
-  | 'total_desc'
-
-export interface FilterState {
-  search: string
+  user_id: string
+  order_number: string
   status: string
-  payment: string
-  dateRange: string
-  sort: SortOption
+  payment_method: string
+  payment_status: string
+  subtotal: string
+  shipping_fee: string
+  total_amount: string
+  shipping_name: string
+  shipping_phone: string
+  shipping_address: string
+  shipping_city: string
+  shipping_state: string
+  shipping_pincode: string
+  shipping_landmark: string | null
+  items: BackendOrderItem[]
+  created_at: string
+  updated_at: string
+  customer_name: string | null
+  customer_email: string | null
 }
 
-export interface PaginationState {
+/**
+ * GET /admin/orders/stats — catalog-wide aggregates.
+ * total_revenue sums total_amount over DELIVERED orders only.
+ */
+export interface OrderStats {
+  total_orders: number
+  total_revenue: string
+  delivered_orders: number
+  pending_orders: number
+}
+
+export interface OrderPaginationMeta {
   page: number
-  pageSize: number
+  page_size: number
+  total_records: number
+  total_pages: number
+}
+
+/** ₹ with Indian digit grouping; numeric value preserved as stored. */
+export function formatINR(value: string | number): string {
+  const amount = typeof value === 'string' ? Number(value) : value
+  if (!Number.isFinite(amount)) return '₹0.00'
+  return `₹${amount.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
+/** e.g. "12 Dec 2026, 5:35 pm" — graceful for invalid input. */
+export function formatOrderDate(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  })
+}
+
+export function getCustomerInitials(name: string | null | undefined): string {
+  if (!name?.trim()) return '?'
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+}
+
+export function getItemCount(order: BackendOrder): number {
+  return order.items.reduce((sum, item) => sum + item.quantity, 0)
+}
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  cash_on_delivery: 'Cash on Delivery',
+}
+
+export function formatPaymentMethod(method: string): string {
+  return PAYMENT_METHOD_LABELS[method] ?? method.replace(/_/g, ' ')
 }

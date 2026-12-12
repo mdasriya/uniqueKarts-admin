@@ -1,207 +1,190 @@
-import { useMemo, useState } from 'react'
-import type { Order } from '@/features/orders/types/order.types'
-import { ORDERS, ORDERS_COUNT } from '@/features/orders/data/orders.data'
+import { useCallback, useEffect, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
+import type {
+  BackendOrder,
+  OrderPaginationMeta,
+  OrderStats,
+} from '@/features/orders/types/order.types'
+import { orderService } from '@/features/orders/services/orderService'
 import OrdersPageHeader from '@/features/orders/components/OrdersPageHeader'
-import OrderMetrics from '@/features/orders/components/OrderMetrics'
 import OrderFilters from '@/features/orders/components/OrderFilters'
 import OrdersTable from '@/features/orders/components/OrdersTable'
+import OrdersTableSkeleton from '@/features/orders/components/OrdersTableSkeleton'
+import OrderStatsCards from '@/features/orders/components/OrderStatsCards'
 import OrderPagination from '@/features/orders/components/OrderPagination'
 import OrderDetailsDrawer from '@/features/orders/components/OrderDetailsDrawer'
-import {
-  AlertTriangle,
-  CircleCheck,
-  Package,
-  Receipt,
-} from 'lucide-react'
 
-const INITIAL_FILTERS = {
-  search: '',
-  status: 'all',
-  payment: 'all',
-  dateRange: 'last30',
+const DEFAULT_META: OrderPaginationMeta = {
+  page: 1,
+  page_size: 20,
+  total_records: 0,
+  total_pages: 0,
 }
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>(ORDERS)
-  const [filters, setFilters] = useState(INITIAL_FILTERS)
+  const [orders, setOrders] = useState<BackendOrder[]>([])
+  const [meta, setMeta] = useState<OrderPaginationMeta>(DEFAULT_META)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('all')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(8)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [drawerOrder, setDrawerOrder] = useState<Order | null>(null)
+  const [pageSize, setPageSize] = useState(20)
+  const [drawerOrderId, setDrawerOrderId] = useState<string | null>(null)
+  const [isInitialLoading, setIsInitialLoading] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [stats, setStats] = useState<OrderStats | null>(null)
+  const [isStatsLoading, setIsStatsLoading] = useState(true)
 
-  const closeAllMenus = () => {}
-
-  const filtered = useMemo(() => {
-    let result = orders.filter((o) => {
-      if (filters.search) {
-        const q = filters.search.toLowerCase()
-        if (
-          !o.id.toLowerCase().includes(q) &&
-          !o.customerName.toLowerCase().includes(q) &&
-          !o.customerEmail.toLowerCase().includes(q)
-        )
-          return false
+  const fetchOrders = useCallback(async () => {
+    setIsFetching(true)
+    try {
+      const result = await orderService.listOrders({
+        page,
+        pageSize,
+        status,
+        search,
+      })
+      setOrders(result.items)
+      setMeta(result.pagination)
+      setError(null)
+      if (result.pagination.total_pages > 0 && page > result.pagination.total_pages) {
+        setPage(result.pagination.total_pages)
       }
-      if (filters.status !== 'all' && o.fulfillmentStatus !== filters.status)
-        return false
-      if (filters.payment !== 'all' && o.paymentStatus !== filters.payment)
-        return false
-      return true
-    })
-    switch (filters.dateRange) {
-      default:
-        break
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load orders')
+    } finally {
+      setIsFetching(false)
+      setIsInitialLoading(false)
     }
-    return result
-  }, [orders, filters])
+  }, [page, pageSize, status, search])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const paginated = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return filtered.slice(start, start + pageSize)
-  }, [filtered, currentPage, pageSize])
+  useEffect(() => {
+    void fetchOrders()
+  }, [fetchOrders])
 
-  const handleFilterChange = (next: typeof filters) => {
-    setFilters(next)
+  const fetchStats = useCallback(async () => {
+    try {
+      setStats(await orderService.getOrderStats())
+    } catch {
+      // Graceful degradation: cards show "—" instead of placeholder values.
+      setStats(null)
+    } finally {
+      setIsStatsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void fetchStats()
+  }, [fetchStats])
+
+  const hasActiveFilters = search.trim() !== '' || status !== 'all'
+
+  const handleResetFilters = () => {
+    setSearch('')
+    setStatus('all')
     setPage(1)
-    closeAllMenus()
   }
 
-  const handleExportCsv = () => {
-    const headers = [
-      'id',
-      'date',
-      'customerName',
-      'customerEmail',
-      'items',
-      'total',
-      'vat',
-      'paymentStatus',
-      'fulfillmentStatus',
-    ]
-    const rows = orders.map((o) =>
-      [
-        o.id,
-        o.date,
-        o.customerName,
-        o.customerEmail,
-        o.items,
-        o.total,
-        o.vat,
-        o.paymentStatus,
-        o.fulfillmentStatus,
-      ]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-        .join(','),
-    )
-    const csv = [headers.join(','), ...rows].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'atelier-orders-export.csv'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  }
-
-  const handleFilterPresets = () => {
-    // Placeholder for future implementation
-  }
-
-  const handleViewDetails = (order: Order) => {
-    setDrawerOrder(order)
-  }
-
-  const handleSaveOrder = (values: Partial<Order>) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === drawerOrder?.id ? { ...o, ...values } : o,
-      ),
-    )
-    setDrawerOrder(null)
+  const handleStatusUpdated = (updated: BackendOrder) => {
+    setOrders((prev) => {
+      if (status !== 'all' && updated.status !== status) {
+        return prev.filter((o) => o.id !== updated.id)
+      }
+      return prev.map((o) => (o.id === updated.id ? updated : o))
+    })
+    void fetchOrders()
+    void fetchStats()
   }
 
   return (
     <div className="flex flex-col w-full">
-      <OrdersPageHeader
-        onExportCsv={handleExportCsv}
-        onFilterPresets={handleFilterPresets}
+      <OrdersPageHeader />
+      <OrderStatsCards stats={stats} isLoading={isStatsLoading} />
+      <OrderFilters
+        search={search}
+        status={status}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        onStatusChange={(value) => {
+          setStatus(value)
+          setPage(1)
+        }}
+        onReset={handleResetFilters}
       />
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <OrderMetrics
-          label="Total Orders"
-          value={orders.length.toLocaleString()}
-          icon={Receipt}
-          supportingText="Lifetime processed across storefronts"
-          iconVariant="default"
-        />
-        <OrderMetrics
-          label="Pending Fulfillment"
-          value={orders.filter((o) => o.fulfillmentStatus === 'pending').length.toLocaleString()}
-          chip="Urgent"
-          chipVariant="urgent"
-          supportingText="Action required • Ready to pack"
-          icon={AlertTriangle}
-          iconVariant="tertiary"
-        />
-        <OrderMetrics
-          label="In Processing"
-          value={orders.filter((o) => o.fulfillmentStatus === 'processing').length.toLocaleString()}
-          supportingText="Active fulfillment & dispatch"
-          icon={Package}
-          iconVariant="secondary"
-        />
-        <OrderMetrics
-          label="Delivered"
-          value={orders.filter((o) => o.fulfillmentStatus === 'delivered').length.toLocaleString()}
-          chip="96.0%"
-          supportingText="96.0% successful fulfillment"
-          icon={CircleCheck}
-          iconVariant="surface-high"
-          variant="delivered"
-        />
-      </section>
-      <OrderFilters onFilterChange={handleFilterChange} />
+
+      {error && orders.length > 0 && (
+        <div className="rounded-md bg-error/10 px-4 py-3 text-sm text-error border border-error/20 mb-4 flex items-center justify-between gap-3">
+          <span>{error}</span>
+          <button
+            onClick={() => void fetchOrders()}
+            className="inline-flex items-center gap-1.5 font-medium shrink-0 hover:underline"
+            type="button"
+          >
+            <RefreshCw className="text-[14px]" /> Retry
+          </button>
+        </div>
+      )}
+
       <section className="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden flex flex-col">
-        <OrdersTable
-          orders={paginated}
-          selectedIds={selectedIds}
-          onSelect={(id, checked) => {
-            setSelectedIds((prev) =>
-              checked ? [...prev, id] : prev.filter((i) => i !== id),
-            )
-          }}
-          onSelectAll={(checked) => {
-            setSelectedIds(
-              checked ? paginated.map((o) => o.id) : [],
-            )
-          }}
-          onViewDetails={handleViewDetails}
-        />
-        <OrderPagination
-          totalCount={ORDERS_COUNT}
-          page={currentPage}
-          pageSize={pageSize}
-          onPageChange={(p) => {
-            setPage(p)
-            closeAllMenus()
-          }}
-          onPageSizeChange={(size) => {
-            setPageSize(size)
-            setPage(1)
-            closeAllMenus()
-          }}
-        />
+        {isInitialLoading ? (
+          <OrdersTableSkeleton />
+        ) : error && orders.length === 0 ? (
+          <div className="flex flex-col items-center justify-center min-h-[320px] gap-4 px-4">
+            <p className="font-body-md text-body-md text-error text-center">{error}</p>
+            <button
+              onClick={() => void fetchOrders()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-medium shadow-sm hover:bg-primary/90 transition-colors"
+              type="button"
+            >
+              <RefreshCw className="text-[16px]" /> Retry
+            </button>
+          </div>
+        ) : orders.length === 0 ? (
+          <div className="flex flex-col items-center justify-center min-h-[320px] gap-2 px-4 text-center">
+            <p className="font-headline-sm text-headline-sm text-on-surface">No orders found</p>
+            <p className="font-body-sm text-body-sm text-secondary max-w-md">
+              {hasActiveFilters
+                ? 'No orders match your search or filters.'
+                : 'Orders will appear here once customers complete checkout.'}
+            </p>
+            {hasActiveFilters && (
+              <button
+                onClick={handleResetFilters}
+                className="mt-2 px-4 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium shadow-sm hover:bg-surface-container transition-colors"
+                type="button"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            aria-busy={isFetching}
+            className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+          >
+            <OrdersTable orders={orders} onViewDetails={setDrawerOrderId} />
+          </div>
+        )}
+        {!isInitialLoading && (
+          <OrderPagination
+            totalCount={meta.total_records}
+            page={meta.page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+          />
+        )}
       </section>
 
       <OrderDetailsDrawer
-        open={drawerOrder !== null}
-        order={drawerOrder}
-        onClose={() => setDrawerOrder(null)}
-        onSave={handleSaveOrder}
+        orderId={drawerOrderId}
+        onClose={() => setDrawerOrderId(null)}
+        onStatusUpdated={handleStatusUpdated}
       />
     </div>
   )

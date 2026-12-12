@@ -1,55 +1,45 @@
-import type { Order } from '@/features/orders/types/order.types'
+import { Banknote } from 'lucide-react'
+import type { BackendOrder } from '@/features/orders/types/order.types'
+import { formatINR, formatPaymentMethod } from '@/features/orders/types/order.types'
+import PaymentStatusBadge from '@/features/orders/components/PaymentStatusBadge'
 
 interface OrderPaymentSummaryProps {
-  order: Order
+  order: BackendOrder
 }
 
-export default function OrderPaymentSummary({
-  order,
-}: OrderPaymentSummaryProps) {
+export default function OrderPaymentSummary({ order }: OrderPaymentSummaryProps) {
   return (
     <section className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between pb-1 border-b border-surface-container">
+      <div className="pb-1 border-b border-surface-container">
         <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-          Section 03 • Payment & Financial Breakdown
-        </span>
-        <span className="font-code-sm text-code-sm text-secondary">
-          EUR Currency
+          Payment &amp; Price Breakdown
         </span>
       </div>
       <div className="p-2 rounded-xl bg-surface-container-low flex flex-col gap-1 shadow-sm font-body-sm text-body-sm">
         <div className="flex items-center justify-between text-secondary">
           <span>Subtotal</span>
-          <span className="font-code-sm text-code-sm text-on-surface">
-            €{order.subtotal.toFixed(2)}
+          <span className="font-code-sm text-code-sm text-on-surface tabular-nums">
+            {formatINR(order.subtotal)}
           </span>
         </div>
         <div className="flex items-center justify-between text-secondary">
-          <span>Shipping & Handling (Express)</span>
-          <span className="font-code-sm text-code-sm text-on-surface">
-            Free (€0.00 / Tier Promo)
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-secondary">
-          <span>VAT (19% German MwSt included)</span>
-          <span className="font-code-sm text-code-sm text-on-surface">
-            €{order.vat.toFixed(2)}
+          <span>Shipping</span>
+          <span className="font-code-sm text-code-sm text-on-surface tabular-nums">
+            {formatINR(order.shipping_fee)}
           </span>
         </div>
         <div className="pt-1 border-t border-surface-container flex items-center justify-between font-medium text-primary">
-          <span className="font-body-md text-body-md">Total Paid</span>
-          <span className="font-headline-sm text-headline-sm text-primary font-semibold">
-            €{order.total.toFixed(2)}
+          <span className="font-body-md text-body-md">Total</span>
+          <span className="font-headline-sm text-headline-sm text-primary font-semibold tabular-nums">
+            {formatINR(order.total_amount)}
           </span>
         </div>
-        <div className="pt-1 flex items-center gap-1 font-code-sm text-code-sm text-secondary">
-          <span className="material-symbols-outlined text-[16px] text-primary">
-            credit_card
+        <div className="pt-1 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-code-sm text-code-sm text-secondary">
+            <Banknote className="text-secondary text-[16px]" />
+            {formatPaymentMethod(order.payment_method)}
           </span>
-          <span>
-            {order.paymentMethod} via {order.paymentProvider} •{' '}
-            {order.paymentAuthStatus}
-          </span>
+          <PaymentStatusBadge status={order.payment_status} />
         </div>
       </div>
     </section>

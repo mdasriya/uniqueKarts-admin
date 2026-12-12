@@ -204,6 +204,12 @@ h1 {
     margin: 20px 0;
   }
 }
+/* Orders page title: tighter top/bottom margin than the global h1 rule. */
+.orders-page-title {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+
 h2 {
   font-size: 24px;
   line-height: 118%;

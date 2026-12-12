@@ -1,10 +1,12 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from 'react'
 import { useNavigate } from 'react-router'
 import type {
+  LowStockProduct,
   Product,
   SortOption,
 } from '@/features/products/types/product.types'
@@ -53,6 +55,7 @@ export default function ProductsPage() {
   >(null)
   const [isPermanentDeleteLoading, setIsPermanentDeleteLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[] | null>(null)
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
   const navigate = useNavigate()
 
@@ -112,6 +115,23 @@ export default function ProductsPage() {
   useEffect(() => {
     fetchCategories()
   }, [fetchCategories])
+
+  // Catalog-wide low-stock alerts (independent of list pagination/filters).
+  // Non-fatal: on failure the metric card falls back to "unavailable".
+  useEffect(() => {
+    let cancelled = false
+    productService
+      .getLowStockProducts()
+      .then((items) => {
+        if (!cancelled) setLowStockProducts(items)
+      })
+      .catch(() => {
+        if (!cancelled) setLowStockProducts(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const handleFilterChange = (next: Partial<typeof filters>) => {
     setFilters((prev) => ({ ...prev, ...next }))
@@ -216,6 +236,10 @@ export default function ProductsPage() {
 
   const totalCount = pagination.total_records
   const filteredCount = products.length
+  const lowStockProductIds = useMemo(
+    () => new Set((lowStockProducts ?? []).map((p) => p.id)),
+    [lowStockProducts],
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -246,8 +270,16 @@ export default function ProductsPage() {
             />
             <ProductMetrics
               label="Low / Depleted Stock"
-              value="—"
-              chip="Backend-managed"
+              value={
+                lowStockProducts ? lowStockProducts.length.toLocaleString() : '—'
+              }
+              supportingText={
+                lowStockProducts
+                  ? lowStockProducts.length > 0
+                    ? `${lowStockProducts.reduce((sum, p) => sum + p.variants.length, 0)} variant(s) low or depleted`
+                    : 'All active variants sufficiently stocked'
+                  : 'Stock alerts unavailable'
+              }
               variant="alert"
               icon={AlertTriangle}
             />
@@ -266,6 +298,7 @@ export default function ProductsPage() {
           <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
             <ProductsTable
               products={products}
+              lowStockProductIds={lowStockProductIds}
               selectedIds={selectedIds}
               onSelect={(id, checked) => {
                 setSelectedIds((prev) =>

@@ -123,7 +123,6 @@ export interface Product {
   status: ProductStatus
   lastUpdated: string
   imageUrl: string
-  lowStockThreshold: number
   // Backend-only fields exposed for detail view
   brand_name?: string | null
   is_featured?: boolean
@@ -132,6 +131,31 @@ export interface Product {
   category_slugs?: string[]
   created_at?: string
   updated_at?: string
+}
+
+/**
+ * Low-stock alert payload from GET /admin/products/low-stock.
+ * Status is computed by the backend per active variant:
+ * stock 0 -> OUT_OF_STOCK; 0 < stock <= threshold -> LOW_STOCK.
+ */
+export type LowStockAlertStatus = 'LOW_STOCK' | 'OUT_OF_STOCK'
+
+export interface LowStockVariant {
+  variant_id: string
+  sku: string
+  title: string | null
+  stock_quantity: number
+  low_stock_threshold: number
+  status: LowStockAlertStatus
+}
+
+export interface LowStockProduct {
+  id: string
+  name: string
+  slug: string
+  status: string
+  total_stock: number
+  variants: LowStockVariant[]
 }
 
 export type SortOption =
@@ -175,7 +199,6 @@ export function mapBackendProductToFrontend(item: BackendProductItem): Product {
     status: item.status,
     lastUpdated: item.updated_at,
     imageUrl: item.primary_image_url ?? '',
-    lowStockThreshold: 5,
     brand_name: item.brand_name,
     is_featured: item.is_featured,
     is_new_arrival: item.is_new_arrival,

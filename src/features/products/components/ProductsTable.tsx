@@ -31,6 +31,8 @@ const STATUS_BADGE: Record<ProductStatus, { bg: string; text: string; dot: strin
 
 interface ProductsTableProps {
   products: Product[]
+  /** Product IDs with ≥1 low/out-of-stock active variant (from backend). */
+  lowStockProductIds?: Set<string>
   selectedIds: string[]
   onSelect: (id: string, checked: boolean) => void
   onSelectAll: (checked: boolean) => void
@@ -47,6 +49,7 @@ const IMAGE_FALLBACK =
 
 export default function ProductsTable({
   products,
+  lowStockProductIds,
   selectedIds,
   onSelect,
   onSelectAll,
@@ -180,7 +183,14 @@ export default function ProductsTable({
                   {product.sku || '—'}
                 </td>
                 <td className="py-3.5 px-2 whitespace-nowrap">
-                  <span className="font-headline-sm text-[15px] font-normal text-on-surface tabular-nums">
+                  <span
+                    className={cn(
+                      'font-headline-sm text-[15px] font-normal tabular-nums',
+                      lowStockProductIds?.has(product.id) || product.stock <= 0
+                        ? 'text-error'
+                        : 'text-on-surface',
+                    )}
+                  >
                     {product.stock} units
                   </span>
                 </td>

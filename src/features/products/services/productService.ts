@@ -4,6 +4,7 @@ import {
   type BackendProductDetail,
   type BackendProductItem,
   type PaginationMeta,
+  type LowStockProduct,
   type ProductCreateInput,
   type ProductUpdateInput,
 } from '@/features/products/types/product.types'
@@ -68,6 +69,14 @@ export const productService = {
 
   async getProduct(id: string): Promise<BackendProductDetail> {
     return apiClient.get<BackendProductDetail>(`/admin/products/${id}`)
+  },
+
+  /**
+   * Catalog-wide low/out-of-stock alerts (active products, active variants).
+   * Quantities, thresholds and statuses come from the backend.
+   */
+  async getLowStockProducts(): Promise<LowStockProduct[]> {
+    return apiClient.get<LowStockProduct[]>('/admin/products/low-stock')
   },
 
   async createProduct(data: ProductCreateInput): Promise<BackendProductDetail> {

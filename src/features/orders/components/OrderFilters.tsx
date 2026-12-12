@@ -11,8 +11,8 @@ interface OrderFiltersProps {
 
 const STATUSES = [
   { value: 'all', label: 'All Statuses' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'awaiting_payment', label: 'Awaiting Payment' },
+  { value: 'placed', label: 'Placed' },
   { value: 'processing', label: 'Processing' },
   { value: 'shipped', label: 'Shipped' },
   { value: 'delivered', label: 'Delivered' },

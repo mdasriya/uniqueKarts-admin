@@ -10,6 +10,7 @@ import OrderCustomerDelivery from '@/features/orders/components/OrderCustomerDel
 import OrderLineItems from '@/features/orders/components/OrderLineItems'
 import OrderPaymentSummary from '@/features/orders/components/OrderPaymentSummary'
 import OrderStatusActions from '@/features/orders/components/OrderStatusActions'
+import OrderStatusTimeline from '@/features/orders/components/OrderStatusTimeline'
 import OrderDetailsSkeleton from '@/features/orders/components/OrderDetailsSkeleton'
 import OrderStatusBadge from '@/features/orders/components/OrderStatusBadge'
 import PaymentStatusBadge from '@/features/orders/components/PaymentStatusBadge'
@@ -82,6 +83,17 @@ export default function OrderDetailsDrawer({
     }
   }
 
+  const handlePaymentCollected = async () => {
+    try {
+      const updated = await orderService.confirmPaymentCollected(orderId)
+      setDetail(updated)
+      onStatusUpdated(updated)
+      notify.success('Payment marked as collected', `order-payment-${orderId}`)
+    } catch (err) {
+      notify.error(err, 'Failed to confirm payment collection', `order-payment-${orderId}`)
+    }
+  }
+
   return (
     <>
       {/* Backdrop */}
@@ -144,7 +156,12 @@ export default function OrderDetailsDrawer({
               <OrderCustomerDelivery order={detail} />
               <OrderLineItems order={detail} />
               <OrderPaymentSummary order={detail} />
-              <OrderStatusActions order={detail} onStatusUpdate={handleStatusUpdate} />
+              <OrderStatusTimeline history={detail.status_history} />
+              <OrderStatusActions
+                order={detail}
+                onStatusUpdate={handleStatusUpdate}
+                onPaymentCollected={handlePaymentCollected}
+              />
             </>
           )}
         </div>

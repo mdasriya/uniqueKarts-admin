@@ -55,4 +55,11 @@ export const orderService = {
   async updateOrderStatus(id: string, status: OrderStatus): Promise<BackendOrder> {
     return apiClient.patch<BackendOrder>(`/admin/orders/${id}/status`, { status })
   },
+
+  /** Confirm cash collection for a delivered COD order (payment_status → paid). */
+  async confirmPaymentCollected(id: string): Promise<BackendOrder> {
+    return apiClient.patch<BackendOrder>(`/admin/orders/${id}/payment`, {
+      payment_status: 'paid',
+    })
+  },
 }

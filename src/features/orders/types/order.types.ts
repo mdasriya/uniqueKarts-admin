@@ -5,12 +5,23 @@
  */
 
 export type OrderStatus =
-  | 'pending'
-  | 'confirmed'
+  | 'awaiting_payment'
+  | 'placed'
   | 'processing'
   | 'shipped'
   | 'delivered'
   | 'cancelled'
+
+export interface BackendOrderStatusHistory {
+  id: string
+  order_id: string
+  previous_status: string | null
+  new_status: string
+  changed_by_type: string
+  changed_by_id: string | null
+  reason: string | null
+  created_at: string
+}
 
 export type PaymentStatus = 'pending' | 'paid' | 'failed'
 
@@ -49,6 +60,7 @@ export interface BackendOrder {
   updated_at: string
   customer_name: string | null
   customer_email: string | null
+  status_history?: BackendOrderStatusHistory[]
 }
 
 /**

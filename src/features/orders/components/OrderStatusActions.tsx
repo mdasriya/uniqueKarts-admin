@@ -1,40 +1,60 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Banknote, Check } from 'lucide-react'
 import type { BackendOrder, OrderStatus } from '@/features/orders/types/order.types'
+import { formatINR } from '@/features/orders/types/order.types'
 import OrderStatusBadge from '@/features/orders/components/OrderStatusBadge'
 import { cn } from '@/lib/utils'
 
 interface OrderStatusActionsProps {
   order: BackendOrder
   onStatusUpdate: (target: OrderStatus) => Promise<void>
+  onPaymentCollected: () => Promise<void>
 }
 
 /**
- * Next-step status actions. Offered transitions mirror the backend rules
- * (pending→confirmed→processing→shipped→delivered; cancel only from
- * pending/confirmed) — the backend remains the authority and rejects
- * anything invalid.
+ * Next-step fulfilment actions. Offered transitions mirror the backend rules
+ * (placed→processing→shipped→delivered; cancel only from placed or
+ * awaiting_payment) — the backend remains the authority and rejects
+ * anything invalid. COD orders arrive already 'placed'; there is no
+ * separate Confirm step. Payment collection is confirmed independently,
+ * only after delivery.
  */
 const NEXT_STEP: Partial<Record<string, { value: OrderStatus; label: string }>> = {
-  pending: { value: 'confirmed', label: 'Confirm order' },
-  confirmed: { value: 'processing', label: 'Mark as processing' },
+  placed: { value: 'processing', label: 'Start Processing' },
   processing: { value: 'shipped', label: 'Mark as shipped' },
   shipped: { value: 'delivered', label: 'Mark as delivered' },
 }
 
-const CANCELLABLE_FROM = new Set(['pending', 'confirmed'])
+const CANCELLABLE_FROM = new Set(['placed', 'awaiting_payment'])
 
 export default function OrderStatusActions({
   order,
   onStatusUpdate,
+  onPaymentCollected,
 }: OrderStatusActionsProps) {
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [confirmingCollection, setConfirmingCollection] = useState(false)
+  const [isCollecting, setIsCollecting] = useState(false)
 
   const nextStep = NEXT_STEP[order.status]
   const canCancel = CANCELLABLE_FROM.has(order.status)
   const isTerminal = order.status === 'delivered' || order.status === 'cancelled'
-  const isKnown = order.status in NEXT_STEP || isTerminal
+  const isKnown = Boolean(nextStep) || isTerminal || canCancel
+  const canConfirmCollection =
+    order.status === 'delivered' &&
+    order.payment_method === 'cash_on_delivery' &&
+    order.payment_status === 'pending'
+
+  const runCollection = async () => {
+    setIsCollecting(true)
+    try {
+      await onPaymentCollected()
+      setConfirmingCollection(false)
+    } finally {
+      setIsCollecting(false)
+    }
+  }
 
   const runUpdate = async (target: OrderStatus) => {
     setPendingStatus(target)
@@ -121,6 +141,51 @@ export default function OrderStatusActions({
                 type="button"
               >
                 {pendingStatus === 'cancelled' ? 'Cancelling…' : 'Cancel order'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {canConfirmCollection && !confirmingCollection && (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              onClick={() => setConfirmingCollection(true)}
+              disabled={pendingStatus !== null || isCollecting}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md shadow-sm disabled:opacity-60"
+              type="button"
+            >
+              <Banknote className="text-[16px]" />
+              <span>Confirm payment collected</span>
+            </button>
+            <span className="font-body-sm text-body-sm text-secondary">
+              Cash on delivery outstanding
+            </span>
+          </div>
+        )}
+
+        {canConfirmCollection && confirmingCollection && (
+          <div className="rounded-lg bg-surface-container-low border border-outline-variant px-3 py-2.5 flex flex-col gap-2">
+            <p className="font-body-sm text-body-sm text-on-surface">
+              Confirm{' '}
+              <span className="font-semibold">{formatINR(order.total_amount)}</span>{' '}
+              cash collected for this delivered order?
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setConfirmingCollection(false)}
+                disabled={isCollecting}
+                className="px-3 py-1.5 rounded-lg text-on-surface hover:bg-surface-container-high transition-colors font-body-sm text-body-sm font-medium disabled:opacity-60"
+                type="button"
+              >
+                Not yet
+              </button>
+              <button
+                onClick={() => void runCollection()}
+                disabled={isCollecting}
+                className="px-3 py-1.5 rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-body-sm text-body-sm font-medium disabled:opacity-60"
+                type="button"
+              >
+                {isCollecting ? 'Confirming…' : 'Confirm collected'}
               </button>
             </div>
           </div>

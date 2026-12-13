@@ -1,12 +1,47 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { Eye, EyeOff, Lock, Mail, ArrowRight } from 'lucide-react'
+import { Link } from 'react-router'
+import { Eye, EyeOff, Mail, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
-import { useAuth } from '@/features/auth/hooks/useAuth'
+import { FORBIDDEN_MESSAGE, useAuth } from '@/features/auth/hooks/useAuth'
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+type ApiErrorShape = {
+  status?: number
+  message?: string
+  body?: { message?: string; errors?: Record<string, string[]> }
+}
+
+/**
+ * Maps any login failure to a safe, user-facing message. Credential errors
+ * stay generic (never reveals whether an account exists); raw backend
+ * messages like "Unauthorized" are never shown.
+ */
+function getServerErrorMessage(err: unknown): string {
+  const e = err as ApiErrorShape
+  if (e?.status === 401) {
+    return 'Invalid email or password. Please try again.'
+  }
+  if (e?.status === 403) {
+    if (e.body?.message === 'Account is deactivated') {
+      return 'This account has been deactivated. Please contact the administrator.'
+    }
+    return FORBIDDEN_MESSAGE
+  }
+  if (e?.status === 503 && e.body?.message?.includes('not configured')) {
+    return 'Admin access is not configured. Please contact the administrator.'
+  }
+  if (
+    err instanceof TypeError ||
+    /failed to fetch|networkerror|load failed/i.test(e?.message ?? '')
+  ) {
+    return 'Unable to connect. Please check your internet connection.'
+  }
+  return 'Something went wrong. Please try again later.'
+}
 
 interface LoginFormProps {
   onLoginSuccess?: () => void
@@ -17,22 +52,51 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const { login } = useAuth()
-  const navigate = useNavigate()
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
+    if (isLoading) return
     setError(null)
-    setIsLoading(true)
+    setEmailError(null)
+    setPasswordError(null)
 
+    const trimmedEmail = email.trim()
+    let valid = true
+    if (!trimmedEmail) {
+      setEmailError('Please enter your email address.')
+      valid = false
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      setEmailError('Please enter a valid email address.')
+      valid = false
+    }
+    if (!password) {
+      setPasswordError('Please enter your password.')
+      valid = false
+    }
+    if (!valid) return
+
+    setIsLoading(true)
     try {
-      await login(email, password)
+      await login(trimmedEmail, password)
       onLoginSuccess?.()
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Invalid email or password. Please try again.',
-      )
+      const apiError = err as ApiErrorShape
+      const fieldErrors = apiError?.status === 422 ? apiError.body?.errors : undefined
+      if (fieldErrors) {
+        if (fieldErrors.email) setEmailError('Please enter a valid email address.')
+        if (fieldErrors.password) {
+          setPasswordError(fieldErrors.password[0] ?? 'Please enter your password.')
+        }
+        if (!fieldErrors.email && !fieldErrors.password) {
+          setError('Please check your details and try again.')
+        }
+      } else {
+        setError(getServerErrorMessage(err))
+      }
     } finally {
       setIsLoading(false)
     }
@@ -58,7 +122,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email address</Label>
             <div className="relative">
@@ -67,13 +131,23 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 id="email"
                 type="email"
                 autoComplete="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={emailError !== null}
+                aria-describedby={emailError ? 'email-error' : undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setEmailError(null)
+                  setError(null)
+                }}
                 placeholder="name@atelier.com"
                 className="pl-10"
               />
             </div>
+            {emailError && (
+              <p id="email-error" role="alert" className="text-xs text-error">
+                {emailError}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -92,20 +166,35 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
                 )}
               </button>
             </div>
-            <Input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="pr-10"
-            />
+            <div>
+              <Input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                aria-invalid={passwordError !== null}
+                aria-describedby={passwordError ? 'password-error' : undefined}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setPasswordError(null)
+                  setError(null)
+                }}
+                placeholder="••••••••"
+                className="pr-10"
+              />
+              {passwordError && (
+                <p id="password-error" role="alert" className="text-xs text-error mt-2">
+                  {passwordError}
+                </p>
+              )}
+            </div>
           </div>
 
           {error && (
-            <div className="rounded-md bg-error/10 px-3 py-2 text-sm text-error border border-error/20">
+            <div
+              role="alert"
+              className="rounded-md bg-error/10 px-3 py-2 text-sm text-error border border-error/20"
+            >
               {error}
             </div>
           )}

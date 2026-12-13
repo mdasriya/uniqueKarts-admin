@@ -9,6 +9,15 @@ export interface AuthContextValue extends AuthState {
   logout: () => Promise<void>
 }
 
+const STAFF_ROLES: string[] = ['SUPER_ADMIN', 'ADMIN']
+
+export function isStaffRole(role: string | undefined | null): boolean {
+  return role !== null && role !== undefined && STAFF_ROLES.includes(role)
+}
+
+export const FORBIDDEN_MESSAGE =
+  "You don't have permission to access the admin panel."
+
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -30,6 +39,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (token && userStr) {
       try {
         const user = JSON.parse(userStr) as UserResponse
+        // Legacy sessions for non-staff accounts are not valid here.
+        if (!isStaffRole(user.role)) {
+          localStorage.removeItem('access_token')
+          localStorage.removeItem('refresh_token')
+          localStorage.removeItem('user')
+          setState({ user: null, token: null, refreshToken: null, isAuthenticated: false, isLoading: false })
+          return
+        }
         setState({
           user,
           token,
@@ -76,6 +93,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, isLoading: true }))
     try {
       const response = await authService.login({ email, password })
+      // Admin panel gate: only staff roles may establish a session here.
+      // (Backend admin endpoints enforce this too via StaffUser; this stops
+      // non-admin tokens from ever being stored in the admin panel.)
+      if (!isStaffRole(response.user.role)) {
+        await authService.logout(response.refresh_token)
+        const forbidden = new Error(FORBIDDEN_MESSAGE) as Error & { status?: number }
+        forbidden.status = 403
+        throw forbidden
+      }
       localStorage.setItem('access_token', response.access_token)
       localStorage.setItem('refresh_token', response.refresh_token)
       localStorage.setItem('user', JSON.stringify(response.user))

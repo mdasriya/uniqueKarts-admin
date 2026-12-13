@@ -23,6 +23,7 @@ import type {
   ProductCreateInput,
   ProductStatus,
 } from '@/features/products/types/product.types'
+import { notify } from '@/lib/notify'
 import {
   Card,
   CardContent,
@@ -130,6 +131,19 @@ export default function ProductForm({
   const [isLoading, setIsLoading] = useState(false)
 
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const formScrollRef = useRef<HTMLDivElement>(null)
+
+  const scrollFormToTop = useCallback(() => {
+    formScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  // Bring server/summary errors (rendered at the top of the form) into view
+  // when they appear while the user is at the sticky footer.
+  useEffect(() => {
+    if (generalError || errors.submit) {
+      scrollFormToTop()
+    }
+  }, [generalError, errors.submit, scrollFormToTop])
 
   useEffect(() => {
     if (editingProduct) {
@@ -253,7 +267,7 @@ export default function ProductForm({
     [],
   )
 
-  const validate = useCallback((): boolean => {
+  const validate = useCallback((): string | null => {
     const newErrors: Record<string, string> = {}
 
     if (!form.name.trim()) newErrors.name = 'Product title is required'
@@ -344,13 +358,24 @@ export default function ProductForm({
       }
     })
 
+    const firstError = Object.values(newErrors)[0] ?? null
+    if (firstError) {
+      // Surfaced in the summary box at the top of the form so a failed
+      // save never looks like a dead button from the sticky footer.
+      newErrors.submit = firstError
+    }
     setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
+    return firstError
   }, [form, categories, variants, images, attributes])
 
   const handleSave = async () => {
     if (isViewMode || !onSave) return
-    if (!validate()) return
+    const validationError = validate()
+    if (validationError) {
+      notify.error(validationError, 'Please fix the highlighted fields.', 'product-form-validation')
+      scrollFormToTop()
+      return
+    }
     setIsLoading(true)
     try {
       const payload: ProductCreateInput = {
@@ -579,7 +604,7 @@ export default function ProductForm({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-6 space-y-7">
+    <div ref={formScrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-7">
       {generalError && (
         <div className="rounded-md bg-error/10 px-4 py-3 text-sm text-error border border-error/20 mb-4 animate-pulse">
           {generalError}

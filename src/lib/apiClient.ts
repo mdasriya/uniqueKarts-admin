@@ -87,7 +87,12 @@ class ApiClient {
     })
     let body = (await response.json().catch(() => ({}))) as any
 
-    if (response.status === 401) {
+    // Auth entry points must surface the backend's own error (e.g. the
+    // generic "Invalid email or password" on login) instead of triggering
+    // the refresh flow / a bare "Unauthorized" throw that masks it.
+    const isAuthEntryPoint = /^\/auth\/(login|refresh|google)/.test(endpoint)
+
+    if (response.status === 401 && !isAuthEntryPoint) {
       const newAccessToken = await this.refreshAccessToken()
       if (newAccessToken) {
         response = await fetch(url, {

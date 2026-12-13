@@ -151,7 +151,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           </span>
         </div>
         <div className="font-code-sm text-code-sm text-secondary truncate">
-          Node: eu-central-atelier-01
+          Node: eu-central-uniquekarts-01
         </div>
       </div>
     </aside>

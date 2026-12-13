@@ -110,7 +110,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
             <Mail className="text-on-primary text-[14px]" />
           </div>
           <span className="font-headline-md text-headline-md text-on-surface tracking-tight">
-            Atelier Admin
+            UniqueKarts Admin
           </span>
         </div>
         <CardTitle className="text-2xl font-semibold text-on-surface">
@@ -139,7 +139,7 @@ export default function LoginForm({ onLoginSuccess }: LoginFormProps) {
                   setEmailError(null)
                   setError(null)
                 }}
-                placeholder="name@atelier.com"
+                placeholder="name@uniquekarts.com"
                 className="pl-10"
               />
             </div>

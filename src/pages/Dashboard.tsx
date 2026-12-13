@@ -42,7 +42,7 @@ export default function Dashboard() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'atelier-orders-export.csv'
+    a.download = 'uniquekarts-orders-export.csv'
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)

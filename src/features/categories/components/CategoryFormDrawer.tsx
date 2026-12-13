@@ -184,7 +184,7 @@ export default function CategoryFormDrawer({
                 {editMode ? 'Edit Record • Taxonomy Hierarchy' : 'New Record • Taxonomy Hierarchy'}
               </span>
               <span className="font-code-sm text-code-sm text-secondary">
-                node: eu-central-atelier-01
+                node: eu-central-uniquekarts-01
               </span>
             </div>
             <h2 className="font-headline-md text-headline-md text-on-surface font-normal mt-1">

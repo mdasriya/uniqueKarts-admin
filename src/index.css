@@ -204,8 +204,8 @@ h1 {
     margin: 20px 0;
   }
 }
-/* Orders page title: tighter top/bottom margin than the global h1 rule. */
-.orders-page-title {
+/* Page titles (Orders/Users): tighter top/bottom margin than global h1. */
+.page-title-tight {
   margin-top: 0;
   margin-bottom: 12px;
 }

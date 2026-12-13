@@ -1,7 +1,4 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface UserPaginationProps {
@@ -10,6 +7,23 @@ interface UserPaginationProps {
   pageSize: number
   onPageChange: (page: number) => void
   onPageSizeChange: (pageSize: number) => void
+}
+
+function getPageItems(page: number, totalPages: number): (number | 'ellipsis')[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  const windowPages = [page - 1, page, page + 1].filter(
+    (p) => p > 1 && p < totalPages,
+  )
+  const items: (number | 'ellipsis')[] = [1]
+  if (windowPages.length > 0 && windowPages[0] > 2) items.push('ellipsis')
+  items.push(...windowPages)
+  if (windowPages.length > 0 && windowPages[windowPages.length - 1] < totalPages - 1) {
+    items.push('ellipsis')
+  }
+  items.push(totalPages)
+  return items
 }
 
 export default function UserPagination({
@@ -22,9 +36,10 @@ export default function UserPagination({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   const start = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
   const end = Math.min(page * pageSize, totalCount)
+  const pageItems = getPageItems(page, totalPages)
 
-  const canPrev = page > 1
-  const canNext = page < totalPages
+  const navButtonClass =
+    'w-8 h-8 rounded bg-surface-container-lowest text-secondary hover:text-on-surface hover:bg-surface-container-high flex items-center justify-center transition-colors disabled:opacity-40'
 
   return (
     <div className="bg-surface-container-low px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-secondary font-body-sm text-body-sm">
@@ -32,103 +47,70 @@ export default function UserPagination({
         <span>
           Showing <span className="text-on-surface font-medium">{start}</span>{' – '}
           <span className="text-on-surface font-medium">{end}</span> of{' '}
-          <span className="text-on-surface font-medium">{totalCount}</span>
-          customers
+          <span className="text-on-surface font-medium">{totalCount.toLocaleString()}</span>{' '}
+          users
         </span>
-        <div className="h-3 w-px bg-surface-container-high hidden sm:block"></div>
+        <div className="h-3 w-px bg-surface-container-high hidden sm:block" />
         <div className="flex items-center gap-1.5">
-          <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+          <label className="font-label-sm text-label-sm uppercase tracking-wider text-secondary" htmlFor="userRowsPerPage">
             Rows:
-          </span>
-          <div className="relative">
+          </label>
+          <div className="relative inline-block">
             <select
+              id="userRowsPerPage"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className="appearance-none pl-2 pr-6 py-1 rounded bg-surface-container-lowest text-on-surface font-code-sm text-code-sm focus:outline-none cursor-pointer"
             >
-              <option value="8">8</option>
-              <option value="16">16</option>
-              <option value="32">32</option>
+              <option value="10">10</option>
+              <option value="20">20</option>
               <option value="50">50</option>
+              <option value="100">100</option>
             </select>
-            <span className="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-secondary text-[14px] pointer-events-none">
-              expand_more
-            </span>
+            <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 text-secondary text-[14px] pointer-events-none" />
           </div>
         </div>
       </div>
       <div className="flex items-center gap-1">
         <button
-          disabled={!canPrev}
+          disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className={cn(
-            'p-1.5 rounded text-outline-variant hover:text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:pointer-events-none transition-colors',
-            'title="Previous Page"',
-          )}
+          className={navButtonClass}
+          aria-label="Previous page"
           type="button"
         >
-          <ChevronLeft className="text-[18px]" />
+          <ChevronLeft className="text-[16px]" />
         </button>
-        <div className="flex items-center gap-1">
-          <button
-            key={1}
-            onClick={() => onPageChange(1)}
-            className={cn(
-              'w-8 h-8 rounded-md bg-primary-container text-on-primary font-body-sm text-body-sm font-medium flex items-center justify-center shadow-sm',
-            )}
-            type="button"
-          >
-            1
-          </button>
-          {totalPages > 3 && page > 3 && (
-            <span className="w-6 text-center text-secondary font-code-sm text-code-sm">…</span>
-          )}
-          <button
-            key={2}
-            onClick={() => onPageChange(2)}
-            className={cn(
-              'w-8 h-8 rounded-md text-on-surface hover:bg-surface-container font-body-sm text-body-sm transition-colors flex items-center justify-center',
-              page === 2 ? 'bg-primary-container text-on-primary' : '',
-            )}
-            type="button"
-          >
-            2
-          </button>
-          <button
-            key={3}
-            onClick={() => onPageChange(3)}
-            className={cn(
-              'w-8 h-8 rounded-md text-on-surface hover:bg-surface-container font-body-sm text-body-sm transition-colors flex items-center justify-center',
-              page === 3 ? 'bg-primary-container text-on-primary' : '',
-            )}
-            type="button"
-          >
-            3
-          </button>
-          {totalPages > 3 && page < totalPages - 2 && (
-            <span className="w-6 text-center text-secondary font-code-sm text-code-sm">…</span>
-          )}
-          <button
-            key={totalPages}
-            onClick={() => onPageChange(totalPages)}
-            className={cn(
-              'w-8 h-8 rounded-md text-on-surface hover:bg-surface-container font-body-sm text-body-sm transition-colors flex items-center justify-center',
-              page === totalPages ? 'bg-primary-container text-on-primary' : '',
-            )}
-            type="button"
-          >
-            {totalPages}
-          </button>
-        </div>
+        {pageItems.map((item, idx) =>
+          item === 'ellipsis' ? (
+            <span key={`ellipsis-${idx}`} className="w-6 text-center text-secondary font-code-sm text-code-sm">
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              onClick={() => onPageChange(item)}
+              aria-current={item === page ? 'page' : undefined}
+              className={cn(
+                'w-8 h-8 rounded-md font-body-sm text-body-sm flex items-center justify-center transition-colors',
+                item === page
+                  ? 'bg-primary-container text-on-primary font-medium shadow-sm'
+                  : 'text-on-surface hover:bg-surface-container',
+              )}
+              type="button"
+            >
+              {item}
+            </button>
+          ),
+        )}
         <button
-          disabled={!canNext}
+          disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className={cn(
-            'p-1.5 rounded text-secondary hover:text-on-surface hover:bg-surface-container disabled:opacity-40 disabled:pointer-events-none transition-colors',
-          )}
+          className={navButtonClass}
+          aria-label="Next page"
           type="button"
         >
-          <ChevronRight className="text-[18px]" />
+          <ChevronRight className="text-[16px]" />
         </button>
       </div>
     </div>

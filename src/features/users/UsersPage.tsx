@@ -1,282 +1,249 @@
-import { useMemo, useState } from 'react'
-import type { User } from '@/features/users/types/user.types'
-import { USERS, USERS_COUNT } from '@/features/users/data/users.data'
+import { useCallback, useEffect, useState } from 'react'
+import { CircleCheck, Group, RefreshCw, ShieldCheck, User as UserIcon } from 'lucide-react'
+import type {
+  BackendUser,
+  UserPaginationMeta,
+  UserStats,
+} from '@/features/users/types/user.types'
+import { userService } from '@/features/users/services/userService'
 import UsersPageHeader from '@/features/users/components/UsersPageHeader'
 import UserMetrics from '@/features/users/components/UserMetrics'
 import UserFilters from '@/features/users/components/UserFilters'
 import UsersTable from '@/features/users/components/UsersTable'
+import UsersTableSkeleton from '@/features/users/components/UsersTableSkeleton'
 import UserPagination from '@/features/users/components/UserPagination'
 import UserDetailsDrawer from '@/features/users/components/UserDetailsDrawer'
-import { Group, CircleCheck, User as UserIcon } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 
-const INITIAL_FILTERS = {
-  search: '',
-  status: 'all',
-  role: 'all',
-  dateRange: 'all',
-  sort: 'newest',
+const DEFAULT_META: UserPaginationMeta = {
+  page: 1,
+  page_size: 20,
+  total_records: 0,
+  total_pages: 0,
+}
+
+function StatsCardsSkeleton() {
+  return (
+    <div
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-6"
+      role="status"
+      aria-label="Loading user statistics"
+    >
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div
+          key={i}
+          className="relative overflow-hidden bg-surface-container-lowest rounded-lg p-4 shadow-sm flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="w-8 h-8 rounded" />
+          </div>
+          <Skeleton className="h-7 w-20 mt-3" />
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>(USERS)
-  const [filters, setFilters] = useState(INITIAL_FILTERS)
+  const [users, setUsers] = useState<BackendUser[]>([])
+  const [meta, setMeta] = useState<UserPaginationMeta>(DEFAULT_META)
+  const [stats, setStats] = useState<UserStats | null>(null)
+  const [isStatsLoading, setIsStatsLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('all')
+  const [role, setRole] = useState('all')
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(8)
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const [drawerUser, setDrawerUser] = useState<User | null>(null)
+  const [pageSize, setPageSize] = useState(20)
+  const [drawerUserId, setDrawerUserId] = useState<string | null>(null)
+  const [isInitialLoading, setIsInitialLoading] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const closeAllMenus = () => {}
-
-  const filtered = useMemo(() => {
-    let result = users.filter((u) => {
-      if (filters.search) {
-        const q = filters.search.toLowerCase()
-        if (
-          !u.name.toLowerCase().includes(q) &&
-          !u.email.toLowerCase().includes(q) &&
-          !u.phone.toLowerCase().includes(q) &&
-          !u.id.toLowerCase().includes(q)
-        )
-          return false
+  const fetchUsers = useCallback(async () => {
+    setIsFetching(true)
+    try {
+      const result = await userService.listUsers({ page, pageSize, search, status, role })
+      setUsers(result.items)
+      setMeta(result.pagination)
+      setError(null)
+      if (result.pagination.total_pages > 0 && page > result.pagination.total_pages) {
+        setPage(result.pagination.total_pages)
       }
-      if (filters.status !== 'all' && u.status !== filters.status)
-        return false
-      if (filters.role !== 'all' && u.role !== filters.role) return false
-      return true
-    })
-    switch (filters.sort) {
-      case 'oldest':
-        result = [...result].sort((a, b) =>
-          new Date(a.joinedDate).getTime() - new Date(b.joinedDate).getTime(),
-        )
-        break
-      case 'name_asc':
-        result = [...result].sort((a, b) => a.name.localeCompare(b.name))
-        break
-      case 'name_desc':
-        result = [...result].sort((a, b) => b.name.localeCompare(a.name))
-        break
-      case 'orders_asc':
-        result = [...result].sort((a, b) => a.orders - b.orders)
-        break
-      case 'orders_desc':
-        result = [...result].sort((a, b) => b.orders - a.orders)
-        break
-      case 'spend_asc':
-        result = [...result].sort((a, b) => a.totalSpent - b.totalSpent)
-        break
-      case 'spend_desc':
-        result = [...result].sort((a, b) => b.totalSpent - a.totalSpent)
-        break
-      default:
-        break
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load users')
+    } finally {
+      setIsFetching(false)
+      setIsInitialLoading(false)
     }
-    return result
-  }, [users, filters])
+  }, [page, pageSize, search, status, role])
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const paginated = useMemo(() => {
-    const start = (currentPage - 1) * pageSize
-    return filtered.slice(start, start + pageSize)
-  }, [filtered, currentPage, pageSize])
+  const fetchStats = useCallback(async () => {
+    try {
+      setStats(await userService.getUserStats())
+    } catch {
+      setStats(null)
+    } finally {
+      setIsStatsLoading(false)
+    }
+  }, [])
 
-  const handleFilterChange = (next: typeof filters) => {
-    setFilters(next)
+  useEffect(() => {
+    void fetchUsers()
+  }, [fetchUsers])
+
+  useEffect(() => {
+    void fetchStats()
+  }, [fetchStats])
+
+  const hasActiveFilters = search.trim() !== '' || status !== 'all' || role !== 'all'
+
+  const handleResetFilters = () => {
+    setSearch('')
+    setStatus('all')
+    setRole('all')
     setPage(1)
-    closeAllMenus()
   }
 
-  const handleExportCsv = () => {
-    const headers = [
-      'id',
-      'name',
-      'email',
-      'phone',
-      'role',
-      'status',
-      'joinedDate',
-      'orders',
-      'totalSpent',
-    ]
-    const rows = users.map((u) =>
-      [
-        u.id,
-        u.name,
-        u.email,
-        u.phone,
-        u.role,
-        u.status,
-        u.joinedDate,
-        u.orders,
-        u.totalSpent,
-      ]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-        .join(','),
-    )
-    const csv = [headers.join(','), ...rows].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'atelier-users-export.csv'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+  const handleUserUpdated = (updated: BackendUser) => {
+    setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)))
+    void fetchStats()
   }
 
-  const handleImportCsv = (file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const text = e.target?.result as string
-      const lines = text.trim().split('\n')
-      if (lines.length < 2) return
-      const header = lines[0].split(',').map((h) => h.trim().replace(/"/g, ''))
-      const parsed: User[] = lines.slice(1).map((line) => {
-        const values = line.split(',').map((v) => v.trim().replace(/"/g, ''))
-        const row: Record<string, string> = {}
-        header.forEach((h, i) => {
-          row[h] = values[i] ?? ''
-        })
-        return {
-          id: row.id || `usr-${Date.now()}`,
-          name: row.name || 'New User',
-          email: row.email || '',
-          phone: row.phone || '',
-          initials: row.name?.charAt(0) || 'U',
-          avatarColor: 'secondary',
-          role: (row.role as User['role']) || 'customer',
-          status: (row.status as User['status']) || 'active',
-          joinedDate: row.joinedDate || 'Just now',
-          orders: parseInt(row.orders, 10) || 0,
-          totalSpent: parseFloat(row.totalSpent) || 0,
-          address: {
-            street: '',
-            postalCode: '',
-            city: '',
-            country: '',
-          },
-          lastOrderDate: null,
-        }
-      })
-      setUsers(parsed)
-      setSelectedIds([])
-    }
-    reader.readAsText(file)
-    closeAllMenus()
-  }
-
-  const handleDownloadTemplate = () => {
-    const blob = new Blob(
-      ['id,name,email,phone,role,status,joinedDate,orders,totalSpent\nusr-001,Example User,user@example.com,+49 170 1234567,customer,active,Mar 01, 2025,0,0.00'],
-      { type: 'text/csv;charset=utf-8;' },
-    )
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'atelier-users-template.csv'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-    closeAllMenus()
-  }
-
-  const handleAddUser = () => {
-    // Placeholder for future implementation - New User action
-    closeAllMenus()
-  }
-
-  const handleViewDetails = (user: User) => {
-    setDrawerUser(user)
-  }
-
-  const handleSaveUser = (values: Partial<User>) => {
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === drawerUser?.id ? { ...u, ...values } : u,
-      ),
-    )
-    setDrawerUser(null)
-  }
+  const drawerUser = users.find((u) => u.id === drawerUserId) ?? null
+  const statValue = (value: number | undefined) =>
+    value !== undefined ? value.toLocaleString() : '—'
 
   return (
     <div className="flex flex-col w-full">
-      <UsersPageHeader
-        onExportCsv={handleExportCsv}
-        onImportCsv={handleImportCsv}
-        onDownloadTemplate={handleDownloadTemplate}
-        onAddUser={handleAddUser}
-        isImportExportOpen={false}
-        onToggleImportExport={() => {}}
+      <UsersPageHeader />
+
+      {isStatsLoading ? (
+        <StatsCardsSkeleton />
+      ) : (
+        <section
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-6"
+          aria-label="User summary statistics"
+        >
+          <UserMetrics
+            label="Total Users"
+            value={statValue(stats?.total_users)}
+            icon={Group}
+            iconVariant="default"
+          />
+          <UserMetrics
+            label="Active Users"
+            value={statValue(stats?.active_users)}
+            icon={CircleCheck}
+            iconVariant="surface-high"
+            variant="active"
+          />
+          <UserMetrics
+            label="Inactive Users"
+            value={statValue(stats?.inactive_users)}
+            icon={UserIcon}
+            iconVariant="default"
+          />
+          <UserMetrics
+            label="Admin Users"
+            value={statValue(stats?.admin_users)}
+            icon={ShieldCheck}
+            iconVariant="secondary"
+          />
+        </section>
+      )}
+
+      <UserFilters
+        search={search}
+        status={status}
+        role={role}
+        onSearchChange={(value) => {
+          setSearch(value)
+          setPage(1)
+        }}
+        onStatusChange={(value) => {
+          setStatus(value)
+          setPage(1)
+        }}
+        onRoleChange={(value) => {
+          setRole(value)
+          setPage(1)
+        }}
+        onReset={handleResetFilters}
       />
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <UserMetrics
-          label="Total Customers"
-          value={users.length.toLocaleString()}
-          icon={Group}
-          supportingText="Lifetime registered across storefronts"
-          iconVariant="default"
-        />
-        <UserMetrics
-          label="Active Accounts"
-          value={users.filter((u) => u.status === 'active').length.toLocaleString()}
-          chip="95.1%"
-          chipVariant="default"
-          supportingText="Good standing & recent checkout activity"
-          icon={CircleCheck}
-          iconVariant="surface-high"
-          variant="active"
-        />
-        <UserMetrics
-          label="Inactive / Dormant"
-          value={users.filter((u) => u.status === 'inactive').length.toLocaleString()}
-          chip="Review Needed"
-          chipVariant="urgent"
-          supportingText="No activity in 12+ months or disabled"
-          icon={UserIcon}
-          iconVariant="default"
-        />
-      </section>
-      <UserFilters onFilterChange={handleFilterChange} />
+
+      {error && users.length > 0 && (
+        <div className="rounded-md bg-error/10 px-4 py-3 text-sm text-error border border-error/20 mb-4 flex items-center justify-between gap-3">
+          <span>{error}</span>
+          <button
+            onClick={() => void fetchUsers()}
+            className="inline-flex items-center gap-1.5 font-medium shrink-0 hover:underline"
+            type="button"
+          >
+            <RefreshCw className="text-[14px]" /> Retry
+          </button>
+        </div>
+      )}
+
       <section className="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden flex flex-col">
-        <UsersTable
-          users={paginated}
-          selectedIds={selectedIds}
-          onSelect={(id, checked) => {
-            setSelectedIds((prev) =>
-              checked ? [...prev, id] : prev.filter((i) => i !== id),
-            )
-          }}
-          onSelectAll={(checked) => {
-            setSelectedIds(
-              checked ? paginated.map((u) => u.id) : [],
-            )
-          }}
-          onViewDetails={handleViewDetails}
-        />
-        <UserPagination
-          totalCount={USERS_COUNT}
-          page={currentPage}
-          pageSize={pageSize}
-          onPageChange={(p) => {
-            setPage(p)
-            closeAllMenus()
-          }}
-          onPageSizeChange={(size) => {
-            setPageSize(size)
-            setPage(1)
-            closeAllMenus()
-          }}
-        />
+        {isInitialLoading ? (
+          <UsersTableSkeleton />
+        ) : error && users.length === 0 ? (
+          <div className="flex flex-col items-center justify-center min-h-[320px] gap-4 px-4">
+            <p className="font-body-md text-body-md text-error text-center">{error}</p>
+            <button
+              onClick={() => void fetchUsers()}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-medium shadow-sm hover:bg-primary/90 transition-colors"
+              type="button"
+            >
+              <RefreshCw className="text-[16px]" /> Retry
+            </button>
+          </div>
+        ) : users.length === 0 ? (
+          <div className="flex flex-col items-center justify-center min-h-[320px] gap-2 px-4 text-center">
+            <p className="font-headline-sm text-headline-sm text-on-surface">No users found</p>
+            <p className="font-body-sm text-body-sm text-secondary max-w-md">
+              {hasActiveFilters
+                ? 'No users match your search or filters.'
+                : 'Users will appear here once accounts are created.'}
+            </p>
+            {hasActiveFilters && (
+              <button
+                onClick={handleResetFilters}
+                className="mt-2 px-4 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium shadow-sm hover:bg-surface-container transition-colors"
+                type="button"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            aria-busy={isFetching}
+            className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+          >
+            <UsersTable users={users} onViewDetails={(user) => setDrawerUserId(user.id)} />
+          </div>
+        )}
+        {!isInitialLoading && (
+          <UserPagination
+            totalCount={meta.total_records}
+            page={meta.page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size)
+              setPage(1)
+            }}
+          />
+        )}
       </section>
 
       <UserDetailsDrawer
         open={drawerUser !== null}
         user={drawerUser}
-        onClose={() => setDrawerUser(null)}
-        onSave={handleSaveUser}
+        onClose={() => setDrawerUserId(null)}
+        onUserUpdated={handleUserUpdated}
       />
     </div>
   )

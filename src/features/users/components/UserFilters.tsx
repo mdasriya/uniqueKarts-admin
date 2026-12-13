@@ -1,198 +1,109 @@
 import React from 'react'
 import { ChevronDown, RefreshCw, Search } from 'lucide-react'
-import type { SortOption } from '@/features/users/types/user.types'
 import { cn } from '@/lib/utils'
 
 interface UserFiltersProps {
-  onFilterChange: (filters: {
-    search: string
-    status: string
-    role: string
-    dateRange: string
-    sort: SortOption
-  }) => void
+  search: string
+  status: string
+  role: string
+  onSearchChange: (search: string) => void
+  onStatusChange: (status: string) => void
+  onRoleChange: (role: string) => void
+  onReset: () => void
 }
 
 const STATUSES = [
-  { value: 'all', label: 'All Accounts (486)' },
-  { value: 'active', label: 'Active Only (462)' },
-  { value: 'inactive', label: 'Inactive / Dormant (24)' },
+  { value: 'all', label: 'All Accounts' },
+  { value: 'active', label: 'Active Only' },
+  { value: 'inactive', label: 'Inactive Only' },
 ]
 
 const ROLES = [
   { value: 'all', label: 'All Roles' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'editor', label: 'Editor' },
-  { value: 'viewer', label: 'Viewer' },
-  { value: 'customer', label: 'Customer' },
-]
-
-const DATE_RANGES = [
-  { value: 'all', label: 'All Time' },
-  { value: 'quarter', label: 'This Quarter' },
-  { value: 'ytd', label: 'Year to Date' },
-  { value: '12mo', label: 'Past 12 Months' },
-]
-
-const SORTS: { value: SortOption; label: string }[] = [
-  { value: 'newest', label: 'Sort: Newest Joined' },
-  { value: 'oldest', label: 'Sort: Oldest Joined' },
-  { value: 'name_asc', label: 'Sort: Alphabetical A-Z' },
-  { value: 'name_desc', label: 'Sort: Alphabetical Z-A' },
-  { value: 'orders_asc', label: 'Sort: Fewest Orders' },
-  { value: 'orders_desc', label: 'Sort: Most Orders' },
-  { value: 'spend_asc', label: 'Sort: Lowest Spend' },
-  { value: 'spend_desc', label: 'Sort: Highest Spend' },
+  { value: 'SUPER_ADMIN', label: 'Super Admin' },
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'USER', label: 'Customer' },
 ]
 
 const Select = ({
   options,
   value,
   onChange,
-  icon,
+  label,
 }: {
   options: { value: string; label: string }[]
   value: string
   onChange: (value: string) => void
-  icon: React.ComponentType<{ className?: string }>
-}) => {
-  const Icon = icon
-  return (
-    <div className="relative inline-block">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="appearance-none h-10 pl-3 pr-8 rounded bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium focus:outline-none cursor-pointer hover:bg-surface-container-high transition-colors"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <Icon
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary text-[16px] pointer-events-none"
-      />
-    </div>
-  )
-}
+  label: string
+}) => (
+  <div className="relative inline-block">
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className="appearance-none h-10 pl-3 pr-8 rounded bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium focus:outline-none cursor-pointer hover:bg-surface-container-high transition-colors"
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+    <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary text-[16px] pointer-events-none" />
+  </div>
+)
 
+/**
+ * Server-backed filters: name/email search (debounced 350ms, same pattern
+ * as Orders/Products), account status, and role. No decorative controls.
+ */
 export default function UserFilters({
-  onFilterChange,
+  search,
+  status,
+  role,
+  onSearchChange,
+  onStatusChange,
+  onRoleChange,
+  onReset,
 }: UserFiltersProps) {
-  const [search, setSearch] = React.useState('')
-  const [status, setStatus] = React.useState('all')
-  const [role, setRole] = React.useState('all')
-  const [dateRange, setDateRange] = React.useState('all')
-  const [sort, setSort] = React.useState<SortOption>('newest')
+  const [input, setInput] = React.useState(search)
   const [isSearchFocused, setIsSearchFocused] = React.useState(false)
+  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleSearch = (value: string) => {
+    setInput(value)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => onSearchChange(value), 350)
+  }
 
   const handleReset = () => {
-    setSearch('')
-    setStatus('all')
-    setRole('all')
-    setDateRange('all')
-    setSort('newest')
-    onFilterChange({
-      search: '',
-      status: 'all',
-      role: 'all',
-      dateRange: 'all',
-      sort: 'newest',
-    })
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    setInput('')
+    onReset()
   }
 
   return (
     <section
       className={cn(
         'bg-surface-container-lowest rounded-lg p-4 shadow-sm mb-4 flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between',
-        isSearchFocused ? 'ring-1 ring-primary' : '',
+        isSearchFocused && 'ring-1 ring-primary',
       )}
     >
       <div className="relative flex-1 min-w-[260px]">
-        <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[18px] pointer-events-none"
-        />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[18px] pointer-events-none" />
         <input
           id="userSearchInput"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value)
-            onFilterChange({
-              search: e.target.value,
-              status,
-              role,
-              dateRange,
-              sort,
-            })
-          }}
+          value={input}
+          onChange={(e) => handleSearch(e.target.value)}
           onFocus={() => setIsSearchFocused(true)}
           onBlur={() => setIsSearchFocused(false)}
-          placeholder="Search by customer name, email address, or phone number..."
+          placeholder="Search by name or email..."
           className="w-full h-10 pl-9 pr-4 rounded bg-surface-container-low text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest transition-colors"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2 shrink-0 sm:flex-nowrap">
-        <Select
-          options={STATUSES}
-          value={status}
-          onChange={(v) => {
-            setStatus(v)
-            onFilterChange({
-              search,
-              status: v,
-              role,
-              dateRange,
-              sort,
-            })
-          }}
-          icon={ChevronDown}
-        />
-        <Select
-          options={ROLES}
-          value={role}
-          onChange={(v) => {
-            setRole(v)
-            onFilterChange({
-              search,
-              status,
-              role: v,
-              dateRange,
-              sort,
-            })
-          }}
-          icon={ChevronDown}
-        />
-        <Select
-          options={DATE_RANGES}
-          value={dateRange}
-          onChange={(v) => {
-            setDateRange(v)
-            onFilterChange({
-              search,
-              status,
-              role,
-              dateRange: v,
-              sort,
-            })
-          }}
-          icon={ChevronDown}
-        />
-        <Select
-          options={SORTS}
-          value={sort}
-          onChange={(v) => {
-            setSort(v as SortOption)
-            onFilterChange({
-              search,
-              status,
-              role,
-              dateRange,
-              sort: v as SortOption,
-            })
-          }}
-          icon={ChevronDown}
-        />
+        <Select options={STATUSES} value={status} onChange={onStatusChange} label="Filter by account status" />
+        <Select options={ROLES} value={role} onChange={onRoleChange} label="Filter by role" />
         <button
           onClick={handleReset}
           className="p-2 rounded-lg bg-surface-container-low text-secondary hover:text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center"

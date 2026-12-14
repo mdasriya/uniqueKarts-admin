@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { formatINR } from '@/features/orders/types/order.types'
 import {
@@ -35,16 +36,29 @@ export default function RevenueChart({
   onDaysChange,
   loading,
 }: RevenueChartProps) {
-  const maxRevenue = series.reduce(
-    (max, point) => Math.max(max, Number(point.revenue) || 0),
-    0,
-  )
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+
+  const values = series.map((point) => Number(point.revenue) || 0)
+  const maxRevenue = values.reduce((max, v) => Math.max(max, v), 0)
+  const hasData = maxRevenue > 0
+
+  // Normalized polyline points in a 100x100 viewBox (y inverted).
+  const points = values
+    .map((value, i) => {
+      const x = series.length <= 1 ? 50 : (i / (series.length - 1)) * 100
+      const y = hasData ? 100 - (value / maxRevenue) * 92 - 4 : 96
+      return `${x},${y}`
+    })
+    .join(' ')
+  const areaPoints = hasData && series.length > 0 ? `0,100 ${points} 100,100` : ''
+
   const first = series[0]
   const middle = series[Math.floor(series.length / 2)]
   const last = series[series.length - 1]
+  const active = activeIndex !== null ? series[activeIndex] : undefined
 
   return (
-    <section className="bg-surface-container-lowest rounded-lg shadow-sm p-4 flex flex-col gap-4">
+    <section className="animate-fade-up bg-surface-container-lowest rounded-lg shadow-sm p-4 flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
@@ -90,22 +104,87 @@ export default function RevenueChart({
         <div className="h-44 animate-pulse rounded bg-surface-container-low" aria-hidden="true" />
       ) : (
         <>
-          <div className="flex h-44 items-end gap-[3px]" role="img" aria-label="Daily revenue chart">
-            {series.map((point) => {
-              const value = Number(point.revenue) || 0
-              const heightPct = maxRevenue > 0 ? (value / maxRevenue) * 100 : 0
-              return (
-                <div
-                  key={point.date}
-                  className={cn(
-                    'flex-1 rounded-t transition-colors',
-                    value > 0 ? 'bg-primary/80 hover:bg-primary' : 'bg-surface-container-high',
-                  )}
-                  style={{ height: `${Math.max(heightPct, value > 0 ? 2 : 1.5)}%` }}
-                  title={`${formatDayLabel(point.date)}: ${formatINR(point.revenue)} · ${point.orders} order${point.orders === 1 ? '' : 's'}`}
+          <div className="relative h-44" onMouseLeave={() => setActiveIndex(null)}>
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full"
+              role="img"
+              aria-label="Daily revenue chart"
+            >
+              {[25, 50, 75].map((y) => (
+                <line
+                  key={y}
+                  x1="0"
+                  x2="100"
+                  y1={y}
+                  y2={y}
+                  className="stroke-surface-container-high"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                  vectorEffect="non-scaling-stroke"
                 />
-              )
-            })}
+              ))}
+              {hasData && (
+                <>
+                  <polygon points={areaPoints} className="fill-primary/10" />
+                  <polyline
+                    points={points}
+                    fill="none"
+                    className="stroke-primary"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </>
+              )}
+            </svg>
+            {/* Hover columns + tooltip */}
+            <div className="absolute inset-0 flex">
+              {series.map((point, i) => (
+                <button
+                  key={point.date}
+                  type="button"
+                  aria-label={`${formatDayLabel(point.date)}: ${formatINR(point.revenue)}, ${point.orders} orders`}
+                  className={cn(
+                    'h-full flex-1 cursor-crosshair',
+                    activeIndex === i && 'bg-primary/5',
+                  )}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onFocus={() => setActiveIndex(i)}
+                />
+              ))}
+            </div>
+            {active && activeIndex !== null && (
+              <div
+                className="pointer-events-none absolute top-0 z-10 -translate-y-1 rounded-lg bg-primary px-3 py-2 text-on-primary shadow-lg"
+                style={{
+                  left: `${series.length <= 1 ? 50 : (activeIndex / (series.length - 1)) * 100}%`,
+                  transform:
+                    activeIndex === 0
+                      ? 'translateX(0)'
+                      : activeIndex === series.length - 1
+                        ? 'translateX(-100%)'
+                        : 'translateX(-50%)',
+                }}
+              >
+                <div className="whitespace-nowrap font-body-sm text-body-sm font-semibold">
+                  {formatINR(active.revenue)}
+                </div>
+                <div className="whitespace-nowrap text-[11px] opacity-80">
+                  {formatDayLabel(active.date)} · {active.orders} order
+                  {active.orders === 1 ? '' : 's'}
+                </div>
+              </div>
+            )}
+            {!hasData && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="font-body-sm text-body-sm text-secondary">
+                  No collected revenue in this period yet.
+                </span>
+              </div>
+            )}
           </div>
           <div className="flex justify-between text-secondary font-code-sm text-code-sm">
             <span>{first ? formatDayLabel(first.date) : ''}</span>

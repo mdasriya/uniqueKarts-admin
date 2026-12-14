@@ -239,7 +239,8 @@ code {
 }
 
 @theme {
-  --color-surface: #faf9f7;
+  --color-surface: #f8f7f4;
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   --color-surface-container-low: #f4f3f1;
   --color-surface-container-lowest: #ffffff;
   --color-surface-container: #efeeec;
@@ -276,6 +277,30 @@ code {
 
   ::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Consistent keyboard focus treatment across the whole panel. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle entrances only — disabled entirely for reduced-motion users. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none !important;
   }
 }
 

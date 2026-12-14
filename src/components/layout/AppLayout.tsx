@@ -6,11 +6,13 @@ import { useAuth } from '@/features/auth/hooks/useAuth'
 
 export default function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(false)
   const { isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
 
   const closeSidebar = useCallback(() => setIsSidebarOpen(false), [])
   const toggleSidebar = useCallback(() => setIsSidebarOpen((p) => !p), [])
+  const toggleCollapse = useCallback(() => setIsCollapsed((p) => !p), [])
 
   // Lock body scroll while the mobile drawer is open; restore on close / unmount.
   useEffect(() => {
@@ -34,10 +36,19 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="h-[100dvh] w-full bg-surface overflow-hidden lg:pl-[260px]">
-      {/* Desktop: fixed viewport sidebar (260px, left-0 top-0 h-[100dvh]); main area offset via lg:pl-[260px].
-          Mobile: slide-in drawer controlled by isSidebarOpen, with backdrop and body scroll lock. */}
-      <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
+    <div
+      className={`h-[100dvh] w-full bg-surface overflow-hidden transition-[padding] duration-300 ${
+        isCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[260px]'
+      }`}
+    >
+      {/* Desktop: fixed viewport sidebar (260px expanded / 68px collapsed rail);
+          main area offset via lg padding. Mobile: slide-in drawer with backdrop + scroll lock. */}
+      <Sidebar
+        isOpen={isSidebarOpen}
+        onClose={closeSidebar}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={toggleCollapse}
+      />
       {/* Mobile backdrop: covers header and main content when the drawer is open. */}
       {isSidebarOpen && (
         <div

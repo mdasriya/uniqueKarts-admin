@@ -224,21 +224,25 @@ function SectionHeading({
   title,
   description,
 }: {
-  number: string
+  number?: string
   title: string
-  description: string
+  description?: string
 }) {
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-2">
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-mono">
-          {number}
-        </span>
+        {number && (
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-mono">
+            {number}
+          </span>
+        )}
         <h2 className="font-headline-sm text-headline-sm text-primary tracking-tight font-medium">
           {title}
         </h2>
       </div>
-      <p className="font-body-sm text-body-sm text-on-surface-variant">{description}</p>
+      {description && (
+        <p className="font-body-sm text-body-sm text-on-surface-variant">{description}</p>
+      )}
     </div>
   )
 }
@@ -408,24 +412,8 @@ export default function SettingsPage() {
           <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight font-normal">
             Store Settings
           </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl leading-relaxed">
-            Manage store identity, storefront display, shipping and order
-            rules. Changes apply to the live storefront immediately after
-            saving.
-          </p>
         </div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-2 md:pt-0">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high/60 self-start sm:self-auto">
-            <span
-              className={cn(
-                'inline-block w-1.5 h-1.5 rounded-full animate-pulse',
-                isDirty ? 'bg-amber-600' : 'bg-emerald-600',
-              )}
-            />
-            <span className="font-label-sm text-label-sm text-on-surface-variant">
-              {isDirty ? 'Unsaved changes' : 'All changes saved'}
-            </span>
-          </div>
           <div className="flex items-center gap-2">
             <button
               className="px-4 py-2 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -453,9 +441,7 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="01 //"
           title="General Store Identity"
-          description="Core public brand details visible to customers on the storefront, receipts, and packaging."
         />
         <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
           <div className="p-4 rounded-lg bg-surface-container-low flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
@@ -477,10 +463,6 @@ export default function SettingsPage() {
                 <span className="font-body-md text-body-md font-medium text-on-surface">
                   Storefront Logo
                 </span>
-                <p className="font-body-sm text-body-sm text-secondary">
-                  Public image URL shown in the storefront header. Leave empty
-                  to use the store name wordmark.
-                </p>
               </div>
             </div>
           </div>
@@ -600,9 +582,7 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="02 //"
           title="Storefront Localization"
-          description="Regional defaults for the storefront. Currency is fixed to INR for this launch."
         />
         <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -619,9 +599,6 @@ export default function SettingsPage() {
                   <Lock className="text-[12px]" /> Locked
                 </span>
               </div>
-              <span className={hintClassName}>
-                All storefront prices are calculated and displayed in INR.
-              </span>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -648,9 +625,7 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="03 //"
           title="Fulfillment & Shipping Policy"
-          description="Shipping fees are calculated by the backend at checkout from these values."
         />
         <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -733,9 +708,7 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="04 //"
           title="Storefront Display"
-          description="Announcement bar and maintenance mode shown on the public storefront."
         />
         <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
           <div className="flex flex-col gap-1.5">
@@ -810,7 +783,6 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="05 //"
           title="Notifications"
           description="Transactional email behaviour. Credentials stay server-side and are never shown here."
         />
@@ -836,7 +808,6 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
-          number="06 //"
           title="SEO & Social"
           description="Default search metadata and social profiles used by the public storefront."
         />
@@ -932,15 +903,6 @@ export default function SettingsPage() {
 
       <aside className="sticky bottom-4 z-30 bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-4 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2 font-code-sm text-code-sm font-mono text-secondary">
-            <span
-              className={cn(
-                'inline-block w-2 h-2 rounded-full',
-                isDirty ? 'bg-amber-600' : 'bg-emerald-600',
-              )}
-            />
-            <span>{isDirty ? 'Unsaved changes' : 'All changes saved'}</span>
-          </div>
           {lastUpdatedText && (
             <div className="font-body-sm text-body-sm text-on-surface-variant">
               Last configuration update:{' '}

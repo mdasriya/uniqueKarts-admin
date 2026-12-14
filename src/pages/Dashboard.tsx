@@ -187,7 +187,7 @@ export default function Dashboard() {
       ) : (
         <>
           {/* Key Metrics Matrix */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <section className="animate-fade-up grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {loading && !summary
               ? [0, 1, 2, 3].map((i) => (
                   <div
@@ -225,6 +225,7 @@ export default function Dashboard() {
                       icon={ShoppingBag}
                       supportingText={`${summary.pending_orders} pending fulfillment`}
                       secondaryText={formatChangePct(summary.orders_change_pct)}
+                      sparkline={(data?.revenue_series ?? []).map((p) => p.orders)}
                     />
                   </>
                 )}
@@ -240,7 +241,7 @@ export default function Dashboard() {
           />
 
           {/* Editorial Split: Ledger (8 cols) | Utility Panel (4 cols) */}
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <section className="animate-fade-up grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-8">
               <RecentOrders
                 orders={recentRows}

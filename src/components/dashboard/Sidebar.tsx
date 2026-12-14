@@ -8,8 +8,10 @@ import {
   Users,
   Settings,
   X,
+  PanelLeft,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/features/auth/hooks/useAuth'
 
 interface SidebarItem {
   href: string
@@ -33,11 +35,19 @@ const SYSTEM_ITEMS: SidebarItem[] = [
 const SectionLabel = ({
   children,
   className,
+  collapsed,
 }: {
   children: React.ReactNode
   className?: string
+  collapsed?: boolean
 }) => (
-  <div className={cn('font-label-sm text-label-sm uppercase tracking-wider text-secondary px-2 py-1', className)}>
+  <div
+    className={cn(
+      'font-label-sm text-label-sm uppercase tracking-wider text-secondary px-2 py-1',
+      collapsed && 'lg:hidden',
+      className,
+    )}
+  >
     {children}
   </div>
 )
@@ -46,26 +56,30 @@ const NavLink = ({
   item,
   isActive,
   onClose,
+  collapsed,
 }: {
   item: SidebarItem
   isActive: boolean
   onClose: () => void
+  collapsed?: boolean
 }) => {
   const Icon = item.icon
   return (
     <Link
       to={item.href}
       onClick={onClose}
+      title={item.label}
       className={cn(
         'flex items-center gap-2 px-3 py-2.5 rounded-lg transition-colors font-body-sm text-body-sm',
+        collapsed && 'lg:justify-center lg:px-0',
         isActive
           ? 'bg-primary-container text-on-primary font-medium'
           : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
       )}
       aria-current={isActive ? 'page' : undefined}
     >
-      <Icon className="text-[18px]" />
-      <span>{item.label}</span>
+      <Icon className="text-[18px] shrink-0" />
+      <span className={cn(collapsed && 'lg:hidden')}>{item.label}</span>
     </Link>
   )
 }
@@ -73,10 +87,21 @@ const NavLink = ({
 interface SidebarProps {
   isOpen: boolean
   onClose: () => void
+  /** Desktop icon-rail mode (mobile drawer always expanded). */
+  isCollapsed?: boolean
+  onToggleCollapse?: () => void
 }
 
-export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+export default function Sidebar({
+  isOpen,
+  onClose,
+  isCollapsed = false,
+  onToggleCollapse,
+}: SidebarProps) {
   const location = useLocation()
+  const { user } = useAuth()
+  const displayName = user?.name?.trim() || user?.email || 'Admin'
+  const displayRole = (user?.role ?? '').replace(/_/g, ' ').toLowerCase()
 
   const handleClose = () => {
     onClose()
@@ -89,7 +114,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         // Desktop stays fixed in the viewport so main content scrolls independently;
         // mobile slides in as a drawer controlled by isOpen.
         'fixed top-0 left-0 h-[100dvh] w-[260px] shrink-0 flex flex-col bg-surface-container-low',
-        'shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-transform duration-300 ease-in-out',
+        'shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-[width,transform] duration-300 ease-in-out',
+        isCollapsed ? 'lg:w-[68px]' : 'lg:w-[260px]',
         'z-50 lg:z-30',
         isOpen ? 'translate-x-0' : '-translate-x-full',
         'lg:translate-x-0',
@@ -99,29 +125,44 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* SidebarHeader: branding + mobile close trigger. shrink-0 so it never scrolls away. */}
       <div className="h-16 px-4 flex items-center justify-between bg-surface-container-low shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 bg-primary flex items-center justify-center rounded">
+          <div className="w-7 h-7 bg-primary flex items-center justify-center rounded shrink-0">
             <Layout className="text-on-primary text-[16px]" />
           </div>
-          <span className="font-headline-md text-headline-md text-on-surface tracking-tight">
-            uniqueKarts
+          <span
+            className={cn(
+              'font-headline-md text-headline-md text-on-surface tracking-tight',
+              isCollapsed && 'lg:hidden',
+            )}
+          >
+            UniqueKarts
           </span>
         </div>
-        <button
-          onClick={handleClose}
-          className="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-          aria-label="Close navigation"
-        >
-          <X className="text-[18px]" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={onToggleCollapse}
+            className="hidden lg:inline-flex p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            <PanelLeft className="text-[18px]" />
+          </button>
+          <button
+            onClick={handleClose}
+            className="lg:hidden p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+            aria-label="Close navigation"
+          >
+            <X className="text-[18px]" />
+          </button>
+        </div>
       </div>
       {/* SidebarContent: scrollable navigation groups. Internal overflow only; header/footer stay fixed. */}
       <div className="flex-1 min-h-0 overflow-y-auto px-2 mt-6">
         <nav className="flex flex-col gap-0.5">
-          <SectionLabel>Main Overview</SectionLabel>
+          <SectionLabel collapsed={isCollapsed}>Main Overview</SectionLabel>
           {MAIN_ITEMS.map((item) => (
             <NavLink
               key={item.href}
               item={item}
+              collapsed={isCollapsed}
               isActive={
                 item.href === '/products'
                   ? location.pathname.startsWith('/products') ||
@@ -131,28 +172,28 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               onClose={handleClose}
             />
           ))}
-          <SectionLabel className="mt-6 pt-1">Governance / System</SectionLabel>
+          <SectionLabel collapsed={isCollapsed} className="mt-6 pt-1">Governance / System</SectionLabel>
           {SYSTEM_ITEMS.map((item) => (
             <NavLink
               key={item.href}
               item={item}
+              collapsed={isCollapsed}
               isActive={location.pathname === item.href}
               onClose={handleClose}
             />
           ))}
         </nav>
       </div>
-      {/* SidebarFooter: status / account info. shrink-0 so it stays at the bottom. */}
+      {/* SidebarFooter: signed-in admin (real session data). */}
       <div className="p-4 m-2 bg-surface-container flex flex-col gap-1 rounded-lg shrink-0">
-        <div className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-          <span className="font-code-sm text-code-sm text-on-surface font-medium">
-            mTLS Active • v2.14.9
-          </span>
+        <div className={cn('font-body-sm text-body-sm text-on-surface font-medium truncate', isCollapsed && 'lg:hidden')}>
+          {displayName}
         </div>
-        <div className="font-code-sm text-code-sm text-secondary truncate">
-          Node: eu-central-uniquekarts-01
-        </div>
+        {displayRole && (
+          <div className={cn('font-code-sm text-code-sm text-secondary truncate capitalize', isCollapsed && 'lg:hidden')}>
+            {displayRole}
+          </div>
+        )}
       </div>
     </aside>
   )

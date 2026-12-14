@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { Bell, ChevronDown, ChevronRight, LayoutDashboard, LogOut, Menu, User } from 'lucide-react'
+import { ChevronDown, ChevronRight, LayoutDashboard, LogOut, Menu, User } from 'lucide-react'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { cn } from '@/lib/utils'
 
@@ -89,20 +89,6 @@ export default function Header({ onToggleSidebar }: HeaderProps) {
         </div>
       </div>
       <div className="flex items-center gap-4">
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high">
-          <span className="w-1.5 h-1.5 rounded-full bg-primary"></span>
-          <span className="font-label-sm text-label-sm text-on-surface">
-            Store Live • Synced
-          </span>
-        </div>
-        <button
-          className="relative p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
-          type="button"
-          aria-label="Notifications"
-        >
-          <Bell className="text-[20px]" />
-          <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span>
-        </button>
         {isLoading ? (
           <div className="w-8 h-8 rounded-full bg-surface-container-high animate-pulse" aria-hidden="true" />
         ) : isAuthenticated && user ? (

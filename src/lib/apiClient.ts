@@ -3,6 +3,7 @@ import type { ApiResponse } from '@/features/products/types/product.types'
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
 export type RefreshHandlers = {
+  getAccessToken?: () => string | null
   getRefreshToken: () => string | null
   onTokensRefreshed: (accessToken: string, refreshToken: string) => void
   onAuthFailed: () => void
@@ -22,8 +23,16 @@ class ApiClient {
   }
 
   private getAuthHeaders(): HeadersInit {
-    const token = localStorage.getItem('access_token')
+    // Access token is memory-only (held by the auth provider); the refresh
+    // token never touches JS storage — it travels as an HttpOnly cookie.
+    const token = this.handlers?.getAccessToken?.() ?? null
     return token ? { Authorization: `Bearer ${token}` } : {}
+  }
+
+  /** Silent session restore on app start: rotate via the refresh cookie
+   * (or a transition body token) and resolve to the new access token. */
+  async silentRefresh(): Promise<string | null> {
+    return this.refreshAccessToken()
   }
 
   private buildHeaders(options: RequestInit, accessToken?: string): Record<string, string> {
@@ -66,7 +75,7 @@ class ApiClient {
         if (!body?.success || !body?.data?.access_token) return null
 
         const { access_token, refresh_token } = body.data
-        this.handlers?.onTokensRefreshed?.(access_token, refresh_token || localStorage.getItem('refresh_token') || '')
+        this.handlers?.onTokensRefreshed?.(access_token, refresh_token || '')
         return access_token
       } catch {
         return null

@@ -10,7 +10,8 @@ export interface UserResponse {
 
 export interface AuthResponse {
   access_token: string
-  refresh_token: string
+  /** @deprecated Refresh tokens are cookie-only now; never returned in bodies. */
+  refresh_token?: string
   token_type: string
   expires_in: number
   user: UserResponse

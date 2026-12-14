@@ -254,7 +254,7 @@ export default function ProductFilters({
                 }}
                 aria-pressed={active}
                 className={cn(
-                  'px-3 h-8 rounded-lg font-body-sm text-body-sm font-medium border transition-colors',
+                  'px-2.5 h-6 rounded-md text-[11px] leading-none font-medium border transition-colors',
                   active
                     ? 'bg-primary-container text-on-primary border-primary'
                     : 'bg-surface-container-low text-on-surface-variant border-outline-variant/60 hover:bg-surface-container-high',

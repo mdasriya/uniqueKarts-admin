@@ -51,7 +51,7 @@ export default function MetricCard({
   return (
     <div
       className={cn(
-        'bg-surface-container-lowest p-4 rounded-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow',
+        'bg-surface-container-lowest px-4 py-3 rounded-lg shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow',
       )}
     >
       <div className="flex items-center justify-between">
@@ -60,7 +60,7 @@ export default function MetricCard({
         </span>
         <Icon className="text-secondary text-[20px]" />
       </div>
-      <div className="my-3 flex items-end justify-between gap-2">
+      <div className="my-2 flex items-end justify-between gap-2">
         <span className="font-headline-lg text-display-lg text-on-surface tracking-tight">
           {value}
         </span>

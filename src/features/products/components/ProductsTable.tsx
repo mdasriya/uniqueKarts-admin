@@ -90,7 +90,7 @@ export default function ProductsTable({
                 type="checkbox"
                 checked={isAllSelected}
                 onChange={(e) => onSelectAll(e.target.checked)}
-                className="w-4 h-4 rounded bg-surface-container-lowest text-primary accent-primary cursor-pointer focus:ring-0 focus:outline-none"
+                className="w-4 h-4 rounded bg-surface-container-lowest text-primary accent-[#8b735d] cursor-pointer focus:ring-0 focus:outline-none"
               />
             </th>
             <th className="py-3 px-2 font-label-sm text-label-sm uppercase tracking-wider text-secondary font-medium" scope="col">
@@ -134,7 +134,7 @@ export default function ProductsTable({
                     type="checkbox"
                     checked={isSelected}
                     onChange={(e) => onSelect(product.id, e.target.checked)}
-                    className="w-4 h-4 rounded bg-surface-container-lowest text-primary accent-primary cursor-pointer focus:ring-0 focus:outline-none"
+                    className="w-4 h-4 rounded bg-surface-container-lowest text-primary accent-[#8b735d] cursor-pointer focus:ring-0 focus:outline-none"
                   />
                 </td>
                 <td className="py-3.5 px-2 min-w-[280px]">
@@ -196,7 +196,7 @@ export default function ProductsTable({
                 </td>
                 <td className="py-3.5 px-2 whitespace-nowrap">
                   <span className="font-headline-sm text-[15px] font-normal text-on-surface tabular-nums">
-                    €{product.price.toFixed(2)}
+                    ₹{product.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </td>
                 <td className="py-3.5 px-2 whitespace-nowrap">

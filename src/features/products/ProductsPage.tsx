@@ -255,7 +255,7 @@ export default function ProductsPage() {
             </div>
           )}
           <ProductsPageHeader onAddProduct={handleAddProduct} />
-          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-6">
+          <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
             <ProductMetrics
               label="Total Products"
               value={totalCount.toLocaleString()}
@@ -277,7 +277,7 @@ export default function ProductsPage() {
                 lowStockProducts
                   ? lowStockProducts.length > 0
                     ? `${lowStockProducts.reduce((sum, p) => sum + p.variants.length, 0)} variant(s) low or depleted`
-                    : 'All active variants sufficiently stocked'
+                    : undefined
                   : 'Stock alerts unavailable'
               }
               variant="alert"

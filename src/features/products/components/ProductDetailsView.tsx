@@ -22,7 +22,7 @@ interface ProductDetailsViewProps {
   product: BackendProductDetail
 }
 
-const CURRENCY_SYMBOL = '€'
+const CURRENCY_SYMBOL = '₹'
 
 const IMAGE_FALLBACK =
   'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22400%22 viewBox=%220 0 400 400%22><rect fill=%22%23efeeec%22 width=%22400%22 height=%22400%22/><text fill=%22%23615e59%22 font-family=%22sans-serif%22 font-size=%2216%22 x=%22200%22 y=%22205%22 text-anchor=%22middle%22>Image unavailable</text></svg>'
@@ -52,7 +52,7 @@ function formatMoney(value: number | string | null | undefined): string {
   if (value == null || value === '') return '—'
   const numeric = Number(value)
   if (!Number.isFinite(numeric)) return '—'
-  return `${CURRENCY_SYMBOL}${numeric.toFixed(2)}`
+  return `${CURRENCY_SYMBOL}${numeric.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 function formatDateTime(value: string | null | undefined): string {

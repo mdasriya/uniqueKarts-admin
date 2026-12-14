@@ -60,7 +60,7 @@ export default function AppLayout() {
       <div className="h-full min-w-0 flex flex-col overflow-hidden">
         <Header onToggleSidebar={toggleSidebar} />
         <main
-          className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden bg-surface px-6 py-6"
+          className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden bg-surface px-6 py-4"
         >
           <Outlet />
         </main>

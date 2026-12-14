@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { Toaster } from 'react-hot-toast'
 import AppLayout from '@/components/layout/AppLayout'
+import RouteTitleSync from '@/components/layout/RouteTitleSync'
 import { AuthProvider } from '@/features/auth/hooks/useAuth'
 
 const LoginPage = lazy(() => import('@/features/auth/pages/LoginPage'))
@@ -20,6 +21,7 @@ const router = createBrowserRouter([
     path: '/',
     element: (
       <AuthProvider>
+        <RouteTitleSync />
         <Outlet />
       </AuthProvider>
     ),

@@ -123,8 +123,17 @@ export default function Sidebar({
       aria-label="Navigation"
     >
       {/* SidebarHeader: branding + mobile close trigger. shrink-0 so it never scrolls away. */}
-      <div className="h-16 px-4 flex items-center justify-between bg-surface-container-low shrink-0">
-        <div className="flex items-center gap-2">
+      <div
+        className={cn(
+          'h-16 px-4 flex items-center justify-between bg-surface-container-low shrink-0',
+          // Collapsed rail is 68px: brand group hides and the toggle centers
+          // inside the rail. Previously logo+toggle (~66px + padding) overflowed
+          // the rail and slid under the header (z-[35] > sidebar lg:z-30),
+          // clipping the PanelLeft icon.
+          isCollapsed && 'lg:justify-center',
+        )}
+      >
+        <div className={cn('flex items-center gap-2', isCollapsed && 'lg:hidden')}>
           <div className="w-7 h-7 bg-primary flex items-center justify-center rounded shrink-0">
             <Layout className="text-on-primary text-[16px]" />
           </div>
@@ -140,8 +149,9 @@ export default function Sidebar({
         <div className="flex items-center gap-1">
           <button
             onClick={onToggleCollapse}
-            className="hidden lg:inline-flex p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
+            className="hidden lg:inline-flex shrink-0 p-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!isCollapsed}
           >
             <PanelLeft className="text-[18px]" />
           </button>

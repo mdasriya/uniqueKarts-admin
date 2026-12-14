@@ -28,11 +28,11 @@ export default function ProductMetrics({
   description,
   variant = 'default',
 }: MetricCardProps) {
-  const { dot, chip: chipBg } = VARIANT_STYLE[variant]
+  const { chip: chipBg } = VARIANT_STYLE[variant]
   return (
     <div
       className={cn(
-        'relative overflow-hidden bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col justify-between',
+        'relative overflow-hidden bg-surface-container-lowest rounded-xl px-4 py-3 shadow-sm flex flex-col justify-between',
       )}
     >
       <div className="flex items-center justify-between">
@@ -48,7 +48,7 @@ export default function ProductMetrics({
           <Icon className={cn('text-secondary', variant === 'alert' && 'text-error')} />
         </span>
       </div>
-      <div className="my-2 flex flex-col">
+      <div className="my-1.5 flex flex-col">
         <div className="flex items-baseline gap-1">
           <span className="font-headline-lg text-headline-lg text-on-surface tracking-tight font-normal">
             {value}
@@ -68,7 +68,6 @@ export default function ProductMetrics({
         </div>
         {supportingText && (
           <div className="flex items-center gap-1 mt-0.5">
-            <span className={`w-1.5 h-1.5 rounded-full ${dot}`}></span>
             <span className="font-body-sm text-body-sm text-secondary">
               {supportingText}
             </span>

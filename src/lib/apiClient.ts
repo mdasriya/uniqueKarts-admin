@@ -49,10 +49,13 @@ class ApiClient {
     this.refreshPromise = (async () => {
       try {
         const refreshToken = this.handlers?.getRefreshToken?.()
-        if (!refreshToken) return null
 
+        // Cookie-first: credentials:'include' sends the HttpOnly refresh
+        // cookie when present; the JSON body token remains as a fallback
+        // for sessions minted before cookie transport was enabled.
         const response = await fetch(`${this.baseURL}/auth/refresh`, {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: refreshToken }),
         })
@@ -83,6 +86,7 @@ class ApiClient {
 
     let response = await fetch(url, {
       ...options,
+      credentials: 'include',
       headers: this.buildHeaders(options) as HeadersInit,
     })
     let body = (await response.json().catch(() => ({}))) as any
@@ -97,6 +101,7 @@ class ApiClient {
       if (newAccessToken) {
         response = await fetch(url, {
           ...options,
+          credentials: 'include',
           headers: this.buildHeaders(options, newAccessToken) as HeadersInit,
         })
         body = (await response.json().catch(() => ({}))) as any

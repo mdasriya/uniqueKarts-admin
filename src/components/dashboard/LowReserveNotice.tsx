@@ -1,7 +1,13 @@
 import { Link } from 'react-router'
 import { Bell, ChevronRight } from 'lucide-react'
 
-export default function LowReserveNotice() {
+interface LowReserveNoticeProps {
+  /** Real count of active products with variants at/below threshold. */
+  count: number
+  loading: boolean
+}
+
+export default function LowReserveNotice({ count, loading }: LowReserveNoticeProps) {
   return (
     <div className="mt-1 p-3 rounded-lg bg-surface-container flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
@@ -11,7 +17,11 @@ export default function LowReserveNotice() {
         </span>
       </div>
       <p className="font-body-sm text-body-sm text-secondary">
-        3 products currently low in stock (less than 5 units remaining in Zurich repository).
+        {loading
+          ? 'Checking current stock levels…'
+          : count > 0
+            ? `${count} product${count === 1 ? '' : 's'} ha${count === 1 ? 's' : 've'} variants at or below their low-stock threshold.`
+            : 'All products are adequately stocked right now.'}
       </p>
       <Link
         to="/products"

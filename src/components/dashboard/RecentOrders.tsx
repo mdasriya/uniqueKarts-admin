@@ -1,11 +1,10 @@
-import React from 'react'
 import { Link } from 'react-router'
 import { RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  DASHBOARD_ORDERS,
-  type DashboardOrder,
-} from '@/data/dashboard'
+  formatCount,
+  type DashboardOrderRow,
+} from '@/features/dashboard/types/dashboard.types'
 
 const STATUS_VARIANTS: Record<
   string,
@@ -45,12 +44,12 @@ const avatarVariant = (initials: string) =>
   }
 
 interface OrderRowProps {
-  order: DashboardOrder
-  onSelect: (order: DashboardOrder) => void
+  order: DashboardOrderRow
+  onSelect: (order: DashboardOrderRow) => void
 }
 
 const OrderRow = ({ order, onSelect }: OrderRowProps) => {
-  const variant = STATUS_VARIANTS[order.status] ?? STATUS_VARIANTS.delivered
+  const variant = STATUS_VARIANTS[order.statusKey] ?? STATUS_VARIANTS.delivered
   const avatar = avatarVariant(order.customerInitials)
 
   return (
@@ -108,26 +107,24 @@ const OrderRow = ({ order, onSelect }: OrderRowProps) => {
 }
 
 interface RecentOrdersProps {
+  orders: DashboardOrderRow[]
+  totalOrders: number
+  loading: boolean
   onRefresh: () => void
   onExport: () => void
   onPrint: () => void
-  onSelectOrder: (order: DashboardOrder) => void
+  onSelectOrder: (order: DashboardOrderRow) => void
 }
 
 export default function RecentOrders({
+  orders,
+  totalOrders,
+  loading,
   onRefresh,
   onExport,
   onPrint,
   onSelectOrder,
 }: RecentOrdersProps) {
-  const [isRefreshing, setIsRefreshing] = React.useState(false)
-
-  const handleRefresh = () => {
-    setIsRefreshing(true)
-    onRefresh()
-    setTimeout(() => setIsRefreshing(false), 750)
-  }
-
   return (
     <div className="bg-surface-container-lowest rounded-lg shadow-sm p-4 flex flex-col gap-1.5">
       <div className="flex items-center justify-between pb-3">
@@ -141,15 +138,16 @@ export default function RecentOrders({
         </div>
         <div className="flex items-center gap-4">
           <button
-            onClick={handleRefresh}
+            onClick={onRefresh}
             className="p-1 text-secondary hover:text-on-surface transition-colors"
             title="Sync live updates"
             type="button"
+            aria-label="Refresh recent orders"
           >
-            <RefreshCw className={cn('text-[18px]', isRefreshing && 'animate-spin')} />
+            <RefreshCw className={cn('text-[18px]', loading && 'animate-spin')} />
           </button>
           <Link to="/orders" className="font-body-sm text-body-sm text-secondary hover:text-on-surface transition-colors font-medium">
-            View All (3,842)
+            View All ({formatCount(totalOrders)})
           </Link>
         </div>
       </div>
@@ -178,14 +176,30 @@ export default function RecentOrders({
             </tr>
           </thead>
           <tbody className="divide-y-0 text-on-surface font-body-sm text-body-sm">
-            {DASHBOARD_ORDERS.map((order) => (
-              <OrderRow key={order.id} order={order} onSelect={onSelectOrder} />
-            ))}
+            {loading && orders.length === 0 ? (
+              [0, 1, 2, 3, 4].map((i) => (
+                <tr key={i} aria-hidden="true">
+                  <td colSpan={6} className="py-2 px-3">
+                    <div className="h-9 animate-pulse rounded bg-surface-container-low" />
+                  </td>
+                </tr>
+              ))
+            ) : orders.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-8 px-3 text-center text-secondary">
+                  No orders yet. New orders will appear here.
+                </td>
+              </tr>
+            ) : (
+              orders.map((order) => (
+                <OrderRow key={order.id} order={order} onSelect={onSelectOrder} />
+              ))
+            )}
           </tbody>
         </table>
       </div>
       <div className="flex items-center justify-between pt-3 bg-surface-container-lowest text-secondary font-body-sm text-body-sm">
-        <span>Showing 5 most recent orders</span>
+        <span>Showing {orders.length} most recent orders</span>
         <div className="flex items-center gap-2">
           <button
             onClick={onExport}

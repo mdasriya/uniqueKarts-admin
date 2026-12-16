@@ -86,7 +86,8 @@ export default function CategoriesTable({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdown && !(e.target as Node).closest?.('[data-dropdown-menu]')) {
+      const target = e.target
+      if (target instanceof Element && !target.closest('[data-dropdown-menu]')) {
         setDropdown(null)
       }
     }

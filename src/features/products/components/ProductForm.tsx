@@ -6,17 +6,10 @@ import {
   useState,
 } from 'react'
 import {
-  X,
   Check,
   Trash2,
   Plus,
-  Image,
-  Tag,
-  Barcode,
-  LayoutGrid,
-  ShieldCheck,
   Search,
-  RotateCw,
 } from 'lucide-react'
 import type {
   BackendProductDetail,
@@ -27,12 +20,10 @@ import { notify } from '@/lib/notify'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
 import ProductDetailsView from '@/features/products/components/ProductDetailsView'
 
 interface VariantAttribute {

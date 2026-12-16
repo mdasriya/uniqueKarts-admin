@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback } f
 import { useNavigate } from 'react-router'
 import { authService } from '@/features/auth/services/authService'
 import { apiClient } from '@/lib/apiClient'
-import type { AuthState, UserResponse } from '@/features/auth/types/auth.types'
+import type { AuthState } from '@/features/auth/types/auth.types'
 
 export interface AuthContextValue extends AuthState {
   login: (email: string, password: string) => Promise<void>

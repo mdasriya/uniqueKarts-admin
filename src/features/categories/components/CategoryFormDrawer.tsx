@@ -102,8 +102,6 @@ export default function CategoryFormDrawer({
       .replace(/-+$/, '')
   }, [])
 
-  const slug = form.name ? generateSlug(form.name) : ''
-
   const validateImageUrl = useCallback((url: string): string | null => {
     if (!url.trim()) return null
     try {
@@ -179,22 +177,9 @@ export default function CategoryFormDrawer({
         {/* Fixed Header */}
         <div className="px-6 py-4 bg-surface-container-lowest shadow-sm flex items-start justify-between">
           <div className="flex flex-col gap-1 min-w-0">
-            <div className="flex items-center gap-1">
-              <span className="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface uppercase tracking-wider font-semibold">
-                {editMode ? 'Edit Record • Taxonomy Hierarchy' : 'New Record • Taxonomy Hierarchy'}
-              </span>
-              <span className="font-code-sm text-code-sm text-secondary">
-                node: eu-central-uniquekarts-01
-              </span>
-            </div>
             <h2 className="font-headline-md text-headline-md text-on-surface font-normal mt-1">
               {editMode ? 'Edit Category' : 'Add Category'}
             </h2>
-            <p className="font-body-sm text-body-sm text-secondary">
-              {editMode
-                ? 'Modify the category details below. Changes are saved to the existing record.'
-                : 'Create a new parent category or nest a subcategory within existing store taxonomy.'}
-            </p>
           </div>
           <button
             onClick={onClose}
@@ -207,17 +192,7 @@ export default function CategoryFormDrawer({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-          {/* Section 01: General Information */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between pb-1">
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Section 01 • General Information
-              </span>
-              <span className="font-code-sm text-code-sm text-secondary">
-                Mandatory *
-              </span>
-            </div>
-
             <div className="space-y-1">
               <label className="block font-body-sm text-body-sm font-medium text-on-surface">
                 Category Name *
@@ -236,21 +211,11 @@ export default function CategoryFormDrawer({
                   {fieldErrors.name}
                 </p>
               )}
-              <div className="flex items-center gap-1 font-code-sm text-code-sm text-secondary pt-0.5">
-                <span className="material-symbols-outlined text-[14px]">link</span>
-                <span>slug: </span>
-                <span className="text-on-surface font-medium">{slug}</span>
-              </div>
-              {fieldErrors.slug && (
-                <p className="font-body-sm text-body-sm text-error pt-0.5">
-                  {fieldErrors.slug}
-                </p>
-              )}
             </div>
 
             <div className="space-y-1">
               <label className="block font-body-sm text-body-sm font-medium text-on-surface">
-                Parent Category (Core Taxonomy Allocation)
+                Parent Category
               </label>
               <div className="relative">
                 <select
@@ -268,14 +233,11 @@ export default function CategoryFormDrawer({
                 </select>
                 <ChevronRightIcon className="absolute right-3 top-1/2 -translate-y-1/2 text-secondary text-[18px] pointer-events-none" />
               </div>
-              <p className="font-body-sm text-body-sm text-secondary leading-relaxed pt-0.5">
-                Select “None” to establish a top-level parent category. Selecting an existing parent nests this record as a subcategory.
-              </p>
             </div>
 
             <div className="space-y-1">
               <label className="block font-body-sm text-body-sm font-medium text-on-surface">
-                Curatorial Description <span className="text-secondary font-normal">(Optional)</span>
+                Description <span className="text-secondary font-normal">(Optional)</span>
               </label>
               <textarea
                 value={form.description}
@@ -287,17 +249,7 @@ export default function CategoryFormDrawer({
             </div>
           </section>
 
-          {/* Section 02: Category Image */}
           <section className="space-y-3 pt-1">
-            <div className="flex items-center justify-between pb-1">
-              <span className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                Section 02 • Category Image
-              </span>
-              <span className="font-code-sm text-code-sm text-secondary">
-                {form.imageUrl?.trim() ? '1 Asset Attached' : 'No Asset'}
-              </span>
-            </div>
-
             <div className="space-y-1">
               <label className="block font-body-sm text-body-sm font-medium text-on-surface">
                 Category Image URL
@@ -314,9 +266,6 @@ export default function CategoryFormDrawer({
                     : 'focus:ring-primary',
                 )}
               />
-              <p className="font-label-sm text-label-sm text-secondary pt-0.5">
-                Paste a publicly accessible image URL. Example: https://example.com/image.jpg
-              </p>
               {imageUrlError || fieldErrors.image_url ? (
                 <p className="font-body-sm text-body-sm text-error pt-0.5">
                   {imageUrlError || fieldErrors.image_url}

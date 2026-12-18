@@ -168,8 +168,9 @@ export default function ProductFormPage({ mode: modeProp }: ProductFormPageProps
         return
       }
 
+      // Keep the form mounted: `error` is reserved for LOAD failures and
+      // unmounts the form, which would discard everything the admin typed.
       const message = err instanceof Error ? err.message : 'Failed to save product'
-      setError(message)
       setGeneralError(message)
     }
   }

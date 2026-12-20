@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import { notify } from '@/lib/notify'
 import { storeSettingsService } from '@/features/settings/services/storeSettingsService'
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
 import type {
   BackendStoreSettings,
   StoreSettingsUpdate,
@@ -447,7 +448,11 @@ export default function SettingsPage() {
       return
     }
     const patch = buildPatch(form, snapshot)
-    if (Object.keys(patch).length === 0) return
+    if (Object.keys(patch).length === 0) {
+      // Nothing changed: never leave the user wondering why a click did nothing.
+      notify.success('All changes are already saved', 'store-settings-save')
+      return
+    }
 
     setIsSaving(true)
     try {
@@ -501,12 +506,13 @@ export default function SettingsPage() {
   }
 
   const lastUpdatedText = updatedAt
-    ? new Date(updatedAt).toLocaleString('en-IN', {
+    ? formatInDisplayTimeZone(updatedAt, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
+        hour12: true,
       })
     : null
 
@@ -557,7 +563,9 @@ export default function SettingsPage() {
             </button>
             <button
               onClick={() => void handleSave()}
-              disabled={!isDirty || isSaving}
+              // Only blocked while an actual save is in flight: the previous
+              // !isDirty guard could leave this permanently disabled.
+              disabled={isSaving}
               className={cn(
                 // Explicit white foreground: the old bg-primary-container +
                 // text-on-primary pairing rendered black-on-black when the
@@ -1275,7 +1283,7 @@ export default function SettingsPage() {
           </button>
           <button
             onClick={() => void handleSave()}
-            disabled={!isDirty || isSaving}
+            disabled={isSaving}
             className={cn(
               'px-5 py-2 rounded-lg bg-primary-container text-white font-body-sm text-body-sm font-medium hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-sm flex items-center gap-2 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed',
               isSaving && 'opacity-90 cursor-wait',

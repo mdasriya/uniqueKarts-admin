@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Lock, RefreshCw, Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -369,24 +369,6 @@ export default function SettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [previewConfetti, setPreviewConfetti] = useState(false)
-  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // Local-only preview (no dependency, never sent to the backend).
-  const handlePreviewConfetti = useCallback(async () => {
-    setPreviewConfetti(true)
-    if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-    // Confetti runs continuously on the storefront; the preview is a
-    // short, local sample only.
-    previewTimerRef.current = setTimeout(() => setPreviewConfetti(false), 2400)
-  }, [])
-
-  useEffect(
-    () => () => {
-      if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-    },
-    [],
-  )
 
   const loadSettings = useCallback(async () => {
     setIsLoading(true)
@@ -517,24 +499,6 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-6xl mx-auto w-full flex flex-col gap-8 pb-20">
-      {previewConfetti && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
-        >
-          {Array.from({ length: 48 }).map((_, i) => (
-            <span
-              key={i}
-              className="absolute -top-4 block h-2.5 w-1.5 animate-[confetti-fall_2.4s_ease-in_forwards] rounded-sm"
-              style={{
-                left: `${(i * 37) % 100}%`,
-                backgroundColor: ['#1f1e1d', '#8B735D', '#c9a24b', '#f5dece', '#615e59'][i % 5],
-                animationDelay: `${(i % 10) * 0.08}s`,
-              }}
-            />
-          ))}
-        </div>
-      )}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
         <div className="flex flex-col gap-1 max-w-2xl">
           <div className="flex items-center gap-2">
@@ -947,27 +911,6 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <span className={labelClassName}>When It Shows</span>
-            <p className="font-body-sm text-body-sm text-secondary">
-              Continuously on the storefront (every visit, no time limit) while
-              enabled, until you switch it off and save. Skipped when the
-              visitor prefers reduced motion.
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <p className="font-body-sm text-body-sm text-secondary">
-              Preview fires a short burst in this panel only.
-            </p>
-            <button
-              type="button"
-              onClick={() => void handlePreviewConfetti()}
-              className="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container transition-colors"
-            >
-              Preview effect
-            </button>
-          </div>
         </div>
 
         {/* Card B — Announcement Marquee */}

@@ -14,6 +14,7 @@ const CategoriesPage = lazy(() => import('./features/categories/CategoriesPage')
 const OrdersPage = lazy(() => import('./features/orders/OrdersPage'))
 const UsersPage = lazy(() => import('./features/users/UsersPage'))
 const CouponsPage = lazy(() => import('./features/coupons/CouponsPage'))
+const ReturnsPage = lazy(() => import('./features/returns/ReturnsPage'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
@@ -46,6 +47,7 @@ const router = createBrowserRouter([
           { path: 'orders', element: <OrdersPage /> },
           { path: 'users', element: <UsersPage /> },
           { path: 'coupons', element: <CouponsPage /> },
+          { path: 'returns', element: <ReturnsPage /> },
           { path: 'settings', element: <SettingsPage /> },
           { path: 'admin-users', element: <ComingSoon title="Admin Users" /> },
         ],

@@ -5,6 +5,7 @@ import {
   Package,
   List,
   ShoppingBag,
+  Tag,
   Users,
   Settings,
   X,
@@ -25,6 +26,7 @@ const MAIN_ITEMS: SidebarItem[] = [
   { href: '/categories', label: 'Categories', icon: List },
   { href: '/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/users', label: 'Users', icon: Users },
+  { href: '/coupons', label: 'Coupons', icon: Tag },
 ]
 
 const SYSTEM_ITEMS: SidebarItem[] = [

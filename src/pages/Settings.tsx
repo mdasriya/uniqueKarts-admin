@@ -376,11 +376,10 @@ export default function SettingsPage() {
   const handlePreviewConfetti = useCallback(async () => {
     setPreviewConfetti(true)
     if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
-    previewTimerRef.current = setTimeout(
-      () => setPreviewConfetti(false),
-      Math.min(10, Math.max(1, form?.launch_confetti_duration_seconds ?? 4)) * 1000,
-    )
-  }, [form?.launch_confetti_duration_seconds])
+    // Confetti runs continuously on the storefront; the preview is a
+    // short, local sample only.
+    previewTimerRef.current = setTimeout(() => setPreviewConfetti(false), 2400)
+  }, [])
 
   useEffect(
     () => () => {
@@ -938,7 +937,7 @@ export default function SettingsPage() {
                 Launch Celebration (Confetti)
               </span>
               <p className="font-body-sm text-body-sm text-secondary">
-                A subtle confetti burst on storefront entry. Never blocks clicks and is skipped when reduced motion is preferred.
+                Full-screen, multicoloured confetti that runs continuously while enabled. Never blocks clicks and is skipped when reduced motion is preferred.
               </p>
             </div>
             <SettingsSwitch
@@ -948,34 +947,13 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="flex flex-col gap-1.5">
-              <span className={labelClassName}>When It Shows</span>
-              <p className="font-body-sm text-body-sm text-secondary">
-                On every storefront visit while enabled (until you switch it off).
-                Skipped when the visitor prefers reduced motion.
-              </p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className={labelClassName} htmlFor="confetti-duration">
-                Duration (seconds)
-              </label>
-              <input
-                id="confetti-duration"
-                type="number"
-                min={1}
-                max={10}
-                value={form.launch_confetti_duration_seconds}
-                onChange={(e) =>
-                  updateField(
-                    'launch_confetti_duration_seconds',
-                    Math.min(10, Math.max(1, Number(e.target.value) || 1)),
-                  )
-                }
-                disabled={!form.launch_confetti_enabled}
-                className={inputClassName}
-              />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <span className={labelClassName}>When It Shows</span>
+            <p className="font-body-sm text-body-sm text-secondary">
+              Continuously on the storefront (every visit, no time limit) while
+              enabled, until you switch it off and save. Skipped when the
+              visitor prefers reduced motion.
+            </p>
           </div>
 
           <div className="flex items-center justify-between gap-4">

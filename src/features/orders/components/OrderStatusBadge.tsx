@@ -5,6 +5,7 @@ const STATUS_STYLE: Record<string, { bg: string; text: string; label: string }> 
   placed: { bg: 'bg-tertiary-fixed', text: 'text-on-tertiary-fixed', label: 'Placed' },
   processing: { bg: 'bg-secondary-fixed', text: 'text-on-secondary-fixed', label: 'Processing' },
   shipped: { bg: 'bg-secondary-container', text: 'text-on-secondary-container', label: 'Shipped' },
+  out_for_delivery: { bg: 'bg-tertiary-fixed', text: 'text-on-tertiary-fixed', label: 'Out for Delivery' },
   delivered: { bg: 'bg-surface-container-high', text: 'text-on-surface', label: 'Delivered' },
   cancelled: { bg: 'bg-surface-container-high', text: 'text-secondary', label: 'Cancelled' },
 }

@@ -6,6 +6,7 @@ const STATUS_LABEL: Record<string, string> = {
   placed: 'Order placed',
   processing: 'Processing',
   shipped: 'Shipped',
+  out_for_delivery: 'Out for Delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }

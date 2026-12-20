@@ -7,22 +7,24 @@ import { cn } from '@/lib/utils'
 
 interface OrderStatusActionsProps {
   order: BackendOrder
-  onStatusUpdate: (target: OrderStatus) => Promise<void>
+  onStatusUpdate: (target: OrderStatus, expectedDeliveryDate?: string | null) => Promise<void>
   onPaymentCollected: () => Promise<void>
 }
 
 /**
  * Next-step fulfilment actions. Offered transitions mirror the backend rules
- * (placed→processing→shipped→delivered; cancel only from placed or
+ * (placed→shipped→out_for_delivery→delivered; cancel only from placed or
  * awaiting_payment) — the backend remains the authority and rejects
- * anything invalid. COD orders arrive already 'placed'; there is no
- * separate Confirm step. Payment collection is confirmed independently,
- * only after delivery.
+ * anything invalid. Historical 'processing' orders can still move forward
+ * to shipped. COD orders arrive already 'placed'; there is no separate
+ * Confirm step. Payment collection is confirmed independently, only after
+ * delivery.
  */
 const NEXT_STEP: Partial<Record<string, { value: OrderStatus; label: string }>> = {
-  placed: { value: 'processing', label: 'Start Processing' },
+  placed: { value: 'shipped', label: 'Mark as shipped' },
   processing: { value: 'shipped', label: 'Mark as shipped' },
-  shipped: { value: 'delivered', label: 'Mark as delivered' },
+  shipped: { value: 'out_for_delivery', label: 'Mark out for delivery' },
+  out_for_delivery: { value: 'delivered', label: 'Mark as delivered' },
 }
 
 const CANCELLABLE_FROM = new Set(['placed', 'awaiting_payment'])
@@ -36,6 +38,7 @@ export default function OrderStatusActions({
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [confirmingCollection, setConfirmingCollection] = useState(false)
   const [isCollecting, setIsCollecting] = useState(false)
+  const [expectedDate, setExpectedDate] = useState('')
 
   const nextStep = NEXT_STEP[order.status]
   const canCancel = CANCELLABLE_FROM.has(order.status)
@@ -59,7 +62,7 @@ export default function OrderStatusActions({
   const runUpdate = async (target: OrderStatus) => {
     setPendingStatus(target)
     try {
-      await onStatusUpdate(target)
+      await onStatusUpdate(target, expectedDate || null)
       setConfirmingCancel(false)
     } finally {
       setPendingStatus(null)
@@ -102,6 +105,17 @@ export default function OrderStatusActions({
                 <Check className="text-[16px]" />
                 <span>{pendingStatus === nextStep.value ? 'Updating…' : nextStep.label}</span>
               </button>
+            )}
+            {(nextStep?.value === 'shipped' || nextStep?.value === 'out_for_delivery') && (
+              <label className="flex items-center gap-2 text-sm text-secondary">
+                Expected delivery
+                <input
+                  type="date"
+                  value={expectedDate}
+                  onChange={(e) => setExpectedDate(e.target.value)}
+                  className="h-9 rounded border border-outline-variant bg-surface-container-low px-2 text-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </label>
             )}
             {canCancel && (
               <button

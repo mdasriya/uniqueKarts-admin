@@ -11,6 +11,7 @@ export type OrderStatus =
   | 'placed'
   | 'processing'
   | 'shipped'
+  | 'out_for_delivery'
   | 'delivered'
   | 'cancelled'
 
@@ -62,6 +63,7 @@ export interface BackendOrder {
   updated_at: string
   customer_name: string | null
   customer_email: string | null
+  expected_delivery_date?: string | null
   status_history?: BackendOrderStatusHistory[]
 }
 

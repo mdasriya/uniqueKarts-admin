@@ -15,6 +15,7 @@ const STATUSES = [
   { value: 'placed', label: 'Placed' },
   { value: 'processing', label: 'Processing' },
   { value: 'shipped', label: 'Shipped' },
+  { value: 'out_for_delivery', label: 'Out for Delivery' },
   { value: 'delivered', label: 'Delivered' },
   { value: 'cancelled', label: 'Cancelled' },
 ]

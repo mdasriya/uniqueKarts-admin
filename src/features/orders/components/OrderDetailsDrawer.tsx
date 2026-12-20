@@ -69,9 +69,16 @@ export default function OrderDetailsDrawer({
 
   if (!orderId) return null
 
-  const handleStatusUpdate = async (target: OrderStatus) => {
+  const handleStatusUpdate = async (
+    target: OrderStatus,
+    expectedDeliveryDate?: string | null,
+  ) => {
     try {
-      const updated = await orderService.updateOrderStatus(orderId, target)
+      const updated = await orderService.updateOrderStatus(
+        orderId,
+        target,
+        expectedDeliveryDate,
+      )
       setDetail(updated)
       onStatusUpdated(updated)
       notify.success(
@@ -128,6 +135,11 @@ export default function OrderDetailsDrawer({
                 <span className="font-body-sm text-body-sm text-secondary">
                   Placed on {formatOrderDate(detail.created_at)}
                 </span>
+                {detail.expected_delivery_date && (
+                  <span className="font-body-sm text-body-sm text-secondary">
+                    · Expected {formatOrderDate(detail.expected_delivery_date)}
+                  </span>
+                )}
                 <OrderStatusBadge status={detail.status} />
                 <PaymentStatusBadge status={detail.payment_status} />
               </div>

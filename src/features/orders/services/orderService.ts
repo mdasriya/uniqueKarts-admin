@@ -52,8 +52,15 @@ export const orderService = {
     return apiClient.get<BackendOrder>(`/admin/orders/${id}`)
   },
 
-  async updateOrderStatus(id: string, status: OrderStatus): Promise<BackendOrder> {
-    return apiClient.patch<BackendOrder>(`/admin/orders/${id}/status`, { status })
+  async updateOrderStatus(
+    id: string,
+    status: OrderStatus,
+    expectedDeliveryDate?: string | null,
+  ): Promise<BackendOrder> {
+    return apiClient.patch<BackendOrder>(
+      `/admin/orders/${id}/status?status=${encodeURIComponent(status)}`,
+      { status, expected_delivery_date: expectedDeliveryDate ?? null },
+    )
   },
 
   /** Confirm cash collection for a delivered COD order (payment_status → paid). */

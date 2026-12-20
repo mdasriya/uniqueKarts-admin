@@ -1,3 +1,5 @@
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
+
 /**
  * Types mirroring the backend order Pydantic schemas
  * (fastapi-image-upload/app/modules/order/schema.py).
@@ -91,11 +93,11 @@ export function formatINR(value: string | number): string {
   })}`
 }
 
-/** e.g. "12 Dec 2026, 5:35 pm" — graceful for invalid input. */
+/** e.g. "12 Dec 2026, 5:35 pm" — graceful for invalid input.
+ * Backend instants are UTC; always render in the display timezone
+ * (Asia/Kolkata by default), never the laptop's timezone. */
 export function formatOrderDate(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString('en-IN', {
+  const formatted = formatInDisplayTimeZone(iso, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -103,6 +105,7 @@ export function formatOrderDate(iso: string): string {
     minute: '2-digit',
     hour12: true,
   })
+  return formatted || iso
 }
 
 export function getCustomerInitials(name: string | null | undefined): string {

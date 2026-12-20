@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
 import { formatINR } from '@/features/orders/types/order.types'
 import {
   formatChangePct,
@@ -22,10 +23,13 @@ const RANGE_OPTIONS = [
 ]
 
 function formatDayLabel(iso: string): string {
-  const date = new Date(`${iso}T00:00:00`)
-  return Number.isNaN(date.getTime())
-    ? iso
-    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  // Backend buckets are IST calendar dates; anchor at UTC midnight so the
+  // labelled date is identical in every browser timezone.
+  const formatted = formatInDisplayTimeZone(`${iso}T00:00:00Z`, {
+    day: 'numeric',
+    month: 'short',
+  })
+  return formatted || iso
 }
 
 export default function RevenueChart({

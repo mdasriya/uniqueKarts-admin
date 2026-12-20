@@ -1,3 +1,5 @@
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
+
 /** Backend mirror types for GET /admin/dashboard (see backend dashboard schemas). Money is string Decimals.
  */
 
@@ -54,6 +56,7 @@ export interface RecentCustomerItem {
 
 export interface BackendDashboard {
   days: number
+  server_time?: string
   summary: DashboardSummary
   revenue_series: RevenuePoint[]
   recent_orders: BackendRecentOrder[]
@@ -84,11 +87,14 @@ export function formatChangePct(pct: number | null): string {
   return pct >= 0 ? `+${pct}%` : `${pct}%`
 }
 
-/** Human relative time from a real ISO timestamp ("14 mins ago"). */
-export function timeAgo(iso: string): string {
+/** Human relative time from a real ISO timestamp ("14 mins ago").
+ * `nowIso` should be the backend's server_time when available so a wrong
+ * laptop wall clock cannot skew the result. */
+export function timeAgo(iso: string, nowIso?: string | null): string {
   const then = new Date(iso).getTime()
   if (Number.isNaN(then)) return ''
-  const diffMs = Date.now() - then
+  const nowMs = nowIso ? new Date(nowIso).getTime() : Date.now()
+  const diffMs = (Number.isNaN(nowMs) ? Date.now() : nowMs) - then
   if (diffMs < 60_000) return 'just now'
   const mins = Math.floor(diffMs / 60_000)
   if (mins < 60) return `${mins} min${mins === 1 ? '' : 's'} ago`
@@ -96,7 +102,7 @@ export function timeAgo(iso: string): string {
   if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
   const days = Math.floor(hours / 24)
   if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`
-  return new Date(iso).toLocaleDateString('en-IN', {
+  return formatInDisplayTimeZone(iso, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

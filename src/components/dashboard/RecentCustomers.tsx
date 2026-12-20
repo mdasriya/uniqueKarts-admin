@@ -8,9 +8,10 @@ import {
 interface RecentCustomersProps {
   customers: RecentCustomerItem[]
   loading: boolean
+  serverTime?: string | null
 }
 
-export default function RecentCustomers({ customers, loading }: RecentCustomersProps) {
+export default function RecentCustomers({ customers, loading, serverTime }: RecentCustomersProps) {
   return (
     <div className="bg-surface-container-lowest rounded-lg shadow-sm p-4 flex flex-col gap-1.5">
       <div className="flex items-center justify-between">
@@ -54,7 +55,7 @@ export default function RecentCustomers({ customers, loading }: RecentCustomersP
                   {customer.order_count} order{customer.order_count === 1 ? '' : 's'}
                 </span>
                 <span className="font-code-sm text-[11px] text-secondary">
-                  {timeAgo(customer.created_at)}
+                  {timeAgo(customer.created_at, serverTime)}
                 </span>
               </div>
             </div>

@@ -24,8 +24,12 @@ import {
 } from '@/features/orders/types/order.types'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { getErrorMessage, notify } from '@/lib/notify'
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
 
-function toOrderRow(order: BackendRecentOrder): DashboardOrderRow {
+function toOrderRow(
+  order: BackendRecentOrder,
+  serverTime?: string | null,
+): DashboardOrderRow {
   const meta = orderStatusMeta(order)
   const location = [order.shipping_city, order.shipping_state]
     .filter(Boolean)
@@ -35,7 +39,7 @@ function toOrderRow(order: BackendRecentOrder): DashboardOrderRow {
     customerName: order.customer_name,
     customerLocation: location || '—',
     customerInitials: getCustomerInitials(order.customer_name),
-    timeAgo: timeAgo(order.created_at),
+    timeAgo: timeAgo(order.created_at, serverTime),
     items: `${order.item_count} item${order.item_count === 1 ? '' : 's'}`,
     statusKey: meta.key,
     statusLabel: meta.label,
@@ -77,7 +81,8 @@ export default function Dashboard() {
   }, [days, load])
 
   const recentRows = useMemo(
-    () => (data?.recent_orders ?? []).map(toOrderRow),
+    () =>
+      (data?.recent_orders ?? []).map((o) => toOrderRow(o, data?.server_time)),
     [data],
   )
 
@@ -92,7 +97,7 @@ export default function Dashboard() {
           o.order_number,
           o.customer_name,
           location,
-          new Date(o.created_at).toLocaleString('en-IN'),
+          formatInDisplayTimeZone(o.created_at),
           o.item_count,
           orderStatusMeta(o).label,
           formatINR(o.total_amount),
@@ -113,7 +118,7 @@ export default function Dashboard() {
   }
 
   const firstName = user?.name?.split(' ')[0] ?? ''
-  const todayLabel = new Date().toLocaleDateString('en-IN', {
+  const todayLabel = formatInDisplayTimeZone(new Date(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -137,7 +142,14 @@ export default function Dashboard() {
           </div>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="font-headline-lg text-headline-lg text-on-surface tracking-tight">
-              {greetingForHour(new Date().getHours())}
+              {greetingForHour(
+                Number(
+                  formatInDisplayTimeZone(new Date(), {
+                    hour: 'numeric',
+                    hourCycle: 'h23',
+                  }),
+                ) || 0,
+              )}
               {firstName ? `, ${firstName}` : ''}
             </h1>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-container-low shadow-sm">
@@ -255,7 +267,7 @@ export default function Dashboard() {
             </div>
             <div className="lg:col-span-4 flex flex-col gap-6">
               <TopProducts products={data?.top_products ?? []} loading={loading && !data} />
-              <RecentCustomers customers={data?.recent_customers ?? []} loading={loading && !data} />
+              <RecentCustomers customers={data?.recent_customers ?? []} loading={loading && !data} serverTime={data?.server_time} />
               <LowReserveNotice count={summary?.low_stock_products ?? 0} loading={loading && !data} />
             </div>
           </section>

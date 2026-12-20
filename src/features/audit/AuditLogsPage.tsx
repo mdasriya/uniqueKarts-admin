@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { apiClient } from '@/lib/apiClient'
 import { getErrorMessage } from '@/lib/notify'
+import { formatInDisplayTimeZone } from '@/lib/dateTime'
 
 interface AuditLogRow {
   id: string
@@ -84,7 +85,15 @@ export default function AuditLogsPage() {
               {logs.map((log) => (
                 <tr key={log.id} className="border-b last:border-0">
                   <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
-                    {new Date(log.created_at).toLocaleString('en-IN')}
+                    {formatInDisplayTimeZone(log.created_at, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                      second: '2-digit',
+                      hour12: true,
+                    })}
                   </td>
                   <td className="px-3 py-2">{log.actor_email ?? '—'}</td>
                   <td className="px-3 py-2 font-mono text-xs">{log.action}</td>

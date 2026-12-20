@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Lock, RefreshCw, Save } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,6 +20,15 @@ interface SettingsForm {
   timezone: string
   announcement_text: string
   announcement_visible: boolean
+  announcement_marquee_enabled: boolean
+  announcement_marquee_text: string
+  announcement_marquee_background: string
+  announcement_marquee_text_color: string
+  announcement_marquee_speed: string
+  announcement_marquee_pause_on_hover: boolean
+  launch_confetti_enabled: boolean
+  launch_confetti_trigger: string
+  launch_confetti_duration_seconds: number
   maintenance_mode: boolean
   maintenance_message: string
   shipping_fee: string
@@ -44,6 +53,34 @@ const TIMEZONE_OPTIONS = [
 ]
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
+
+/** WCAG relative luminance + contrast ratio for the colour preview warning. */
+function relativeLuminance(hex: string): number {
+  const channel = (index: number) => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5)
+}
+
+function contrastRatio(background: string, text: string): number {
+  if (!HEX_COLOR_PATTERN.test(background) || !HEX_COLOR_PATTERN.test(text)) {
+    return 21
+  }
+  const l1 = relativeLuminance(background)
+  const l2 = relativeLuminance(text)
+  const [light, dark] = l1 >= l2 ? [l1, l2] : [l2, l1]
+  return (light + 0.05) / (dark + 0.05)
+}
+
+const MARQUEE_SPEEDS = [
+  { value: 'slow', label: 'Slow' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'fast', label: 'Fast' },
+] as const
+
+
 const URL_FIELDS = [
   'logo_url',
   'favicon_url',
@@ -65,6 +102,17 @@ function toForm(settings: BackendStoreSettings): SettingsForm {
     timezone: settings.timezone,
     announcement_text: settings.announcement_text ?? '',
     announcement_visible: settings.announcement_visible,
+    announcement_marquee_enabled: settings.announcement_marquee_enabled,
+    announcement_marquee_text: settings.announcement_marquee_text ?? '',
+    announcement_marquee_background: settings.announcement_marquee_background,
+    announcement_marquee_text_color: settings.announcement_marquee_text_color,
+    announcement_marquee_speed: settings.announcement_marquee_speed,
+    announcement_marquee_pause_on_hover:
+      settings.announcement_marquee_pause_on_hover,
+    launch_confetti_enabled: settings.launch_confetti_enabled,
+    launch_confetti_trigger: settings.launch_confetti_trigger,
+    launch_confetti_duration_seconds:
+      settings.launch_confetti_duration_seconds,
     maintenance_mode: settings.maintenance_mode,
     maintenance_message: settings.maintenance_message ?? '',
     shipping_fee: String(Number(settings.shipping_fee)),
@@ -118,6 +166,44 @@ function buildPatch(
   if (form.announcement_visible !== snapshot.announcement_visible) {
     patch.announcement_visible = form.announcement_visible
   }
+
+  // Storefront Experience: marquee and confetti are independent settings.
+  nullableText('announcement_marquee_text')
+  if (
+    form.announcement_marquee_enabled !==
+    snapshot.announcement_marquee_enabled
+  ) {
+    patch.announcement_marquee_enabled = form.announcement_marquee_enabled
+  }
+  if (form.announcement_marquee_background !== snapshot.announcement_marquee_background) {
+    patch.announcement_marquee_background = form.announcement_marquee_background
+  }
+  if (form.announcement_marquee_text_color !== snapshot.announcement_marquee_text_color) {
+    patch.announcement_marquee_text_color = form.announcement_marquee_text_color
+  }
+  if (form.announcement_marquee_speed !== snapshot.announcement_marquee_speed) {
+    patch.announcement_marquee_speed = form.announcement_marquee_speed
+  }
+  if (
+    form.announcement_marquee_pause_on_hover !==
+    snapshot.announcement_marquee_pause_on_hover
+  ) {
+    patch.announcement_marquee_pause_on_hover =
+      form.announcement_marquee_pause_on_hover
+  }
+  if (form.launch_confetti_enabled !== snapshot.launch_confetti_enabled) {
+    patch.launch_confetti_enabled = form.launch_confetti_enabled
+  }
+  if (form.launch_confetti_trigger !== snapshot.launch_confetti_trigger) {
+    patch.launch_confetti_trigger = form.launch_confetti_trigger
+  }
+  if (
+    form.launch_confetti_duration_seconds !==
+    snapshot.launch_confetti_duration_seconds
+  ) {
+    patch.launch_confetti_duration_seconds =
+      form.launch_confetti_duration_seconds
+  }
   if (form.maintenance_mode !== snapshot.maintenance_mode) {
     patch.maintenance_mode = form.maintenance_mode
   }
@@ -158,6 +244,15 @@ function validateForm(form: SettingsForm): Record<string, string> {
     const value = form[field].trim()
     if (value !== '' && !/^https?:\/\//i.test(value)) {
       errors[field] = 'Please enter a valid http(s) URL.'
+    }
+  }
+  const hexFields = [
+    'announcement_marquee_background',
+    'announcement_marquee_text_color',
+  ] as const
+  for (const name of hexFields) {
+    if (!HEX_COLOR_PATTERN.test(form[name])) {
+      errors[name] = 'Use a 6-digit hex colour, e.g. #1f1e1d.'
     }
   }
   const fee = Number(form.shipping_fee)
@@ -273,6 +368,25 @@ export default function SettingsPage() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [previewConfetti, setPreviewConfetti] = useState(false)
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Local-only preview (no dependency, never sent to the backend).
+  const handlePreviewConfetti = useCallback(async () => {
+    setPreviewConfetti(true)
+    if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
+    previewTimerRef.current = setTimeout(
+      () => setPreviewConfetti(false),
+      Math.min(10, Math.max(1, form?.launch_confetti_duration_seconds ?? 4)) * 1000,
+    )
+  }, [form?.launch_confetti_duration_seconds])
+
+  useEffect(
+    () => () => {
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current)
+    },
+    [],
+  )
 
   const loadSettings = useCallback(async () => {
     setIsLoading(true)
@@ -398,6 +512,24 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-6xl mx-auto w-full flex flex-col gap-8 pb-20">
+      {previewConfetti && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-[100] overflow-hidden"
+        >
+          {Array.from({ length: 48 }).map((_, i) => (
+            <span
+              key={i}
+              className="absolute -top-4 block h-2.5 w-1.5 animate-[confetti-fall_2.4s_ease-in_forwards] rounded-sm"
+              style={{
+                left: `${(i * 37) % 100}%`,
+                backgroundColor: ['#1f1e1d', '#8B735D', '#c9a24b', '#f5dece', '#615e59'][i % 5],
+                animationDelay: `${(i % 10) * 0.08}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
         <div className="flex flex-col gap-1 max-w-2xl">
           <div className="flex items-center gap-2">
@@ -427,12 +559,15 @@ export default function SettingsPage() {
               onClick={() => void handleSave()}
               disabled={!isDirty || isSaving}
               className={cn(
-                'px-5 py-2 rounded-lg bg-primary-container text-on-primary font-body-sm text-body-sm font-medium hover:bg-primary transition-all shadow-sm flex items-center gap-2 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed',
+                // Explicit white foreground: the old bg-primary-container +
+                // text-on-primary pairing rendered black-on-black when the
+                // on-primary token resolved dark in the deployed CSS.
+                'px-5 py-2 rounded-lg bg-primary-container text-white font-body-sm text-body-sm font-medium hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-sm flex items-center gap-2 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed',
                 isSaving && 'opacity-90 cursor-wait',
               )}
               type="button"
             >
-              <Save className="text-[18px]" />
+              <Save size={18} aria-hidden="true" />
               <span>{isSaving ? 'Saving…' : 'Save Changes'}</span>
             </button>
           </div>
@@ -783,6 +918,225 @@ export default function SettingsPage() {
 
       <section className="flex flex-col gap-6">
         <SectionHeading
+          title="Storefront Experience"
+          description="Launch celebration and announcement marquee. Both are independent and apply to the customer storefront immediately after saving."
+        />
+
+        {/* Card A — Launch Celebration */}
+        <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
+          <div className="flex items-center justify-between gap-4 p-4 rounded-lg bg-surface-container-low">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-body-md text-body-md font-medium text-on-surface">
+                Launch Celebration (Confetti)
+              </span>
+              <p className="font-body-sm text-body-sm text-secondary">
+                A subtle confetti burst on storefront entry. Never blocks clicks and is skipped when reduced motion is preferred.
+              </p>
+            </div>
+            <SettingsSwitch
+              checked={form.launch_confetti_enabled}
+              onChange={(value) => updateField('launch_confetti_enabled', value)}
+              label="Enable launch confetti"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-col gap-1.5">
+              <span className={labelClassName}>When It Shows</span>
+              <p className="font-body-sm text-body-sm text-secondary">
+                On every storefront visit while enabled (until you switch it off).
+                Skipped when the visitor prefers reduced motion.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className={labelClassName} htmlFor="confetti-duration">
+                Duration (seconds)
+              </label>
+              <input
+                id="confetti-duration"
+                type="number"
+                min={1}
+                max={10}
+                value={form.launch_confetti_duration_seconds}
+                onChange={(e) =>
+                  updateField(
+                    'launch_confetti_duration_seconds',
+                    Math.min(10, Math.max(1, Number(e.target.value) || 1)),
+                  )
+                }
+                disabled={!form.launch_confetti_enabled}
+                className={inputClassName}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-body-sm text-body-sm text-secondary">
+              Preview fires a short burst in this panel only.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handlePreviewConfetti()}
+              className="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container transition-colors"
+            >
+              Preview effect
+            </button>
+          </div>
+        </div>
+
+        {/* Card B — Announcement Marquee */}
+        <div className="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col gap-6">
+          <div className="flex items-center justify-between gap-4 p-4 rounded-lg bg-surface-container-low">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-body-md text-body-md font-medium text-on-surface">
+                Announcement Marquee
+              </span>
+              <p className="font-body-sm text-body-sm text-secondary">
+                Scrolling strip above the storefront header. Pauses on hover and shows the text statically when reduced motion is preferred.
+              </p>
+            </div>
+            <SettingsSwitch
+              checked={form.announcement_marquee_enabled}
+              onChange={(value) => updateField('announcement_marquee_enabled', value)}
+              label="Enable announcement marquee"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className={labelClassName} htmlFor="marquee-text">
+              Announcement Text
+            </label>
+            <input
+              id="marquee-text"
+              value={form.announcement_marquee_text}
+              onChange={(e) => updateField('announcement_marquee_text', e.target.value)}
+              className={inputClassName}
+              type="text"
+              maxLength={300}
+              placeholder="UNIQUEKARTS IS NOW LIVE — DISCOVER OUR COLLECTION"
+            />
+            <FieldError message={fieldErrors.announcement_marquee_text} />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-col gap-1.5">
+              <label className={labelClassName} htmlFor="marquee-background">
+                Background Colour
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="marquee-background"
+                  type="color"
+                  aria-label="Marquee background colour picker"
+                  value={HEX_COLOR_PATTERN.test(form.announcement_marquee_background) ? form.announcement_marquee_background : '#1f1e1d'}
+                  onChange={(e) => updateField('announcement_marquee_background', e.target.value)}
+                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-outline-variant bg-transparent p-0.5"
+                />
+                <input
+                  aria-label="Marquee background hex value"
+                  value={form.announcement_marquee_background}
+                  onChange={(e) => updateField('announcement_marquee_background', e.target.value)}
+                  className={inputClassName}
+                  type="text"
+                  maxLength={7}
+                  placeholder="#1f1e1d"
+                />
+              </div>
+              <FieldError message={fieldErrors.announcement_marquee_background} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className={labelClassName} htmlFor="marquee-text-color">
+                Text Colour
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="marquee-text-color"
+                  type="color"
+                  aria-label="Marquee text colour picker"
+                  value={HEX_COLOR_PATTERN.test(form.announcement_marquee_text_color) ? form.announcement_marquee_text_color : '#faf8f3'}
+                  onChange={(e) => updateField('announcement_marquee_text_color', e.target.value)}
+                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-outline-variant bg-transparent p-0.5"
+                />
+                <input
+                  aria-label="Marquee text hex value"
+                  value={form.announcement_marquee_text_color}
+                  onChange={(e) => updateField('announcement_marquee_text_color', e.target.value)}
+                  className={inputClassName}
+                  type="text"
+                  maxLength={7}
+                  placeholder="#faf8f3"
+                />
+              </div>
+              <FieldError message={fieldErrors.announcement_marquee_text_color} />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className={labelClassName} htmlFor="marquee-speed">
+                Scroll Speed
+              </label>
+              <select
+                id="marquee-speed"
+                value={form.announcement_marquee_speed}
+                onChange={(e) => updateField('announcement_marquee_speed', e.target.value)}
+                disabled={!form.announcement_marquee_enabled}
+                className={inputClassName}
+              >
+                {MARQUEE_SPEEDS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-lg bg-surface-container-low px-4">
+              <span className="font-body-sm text-body-sm text-on-surface">
+                Pause on hover
+              </span>
+              <SettingsSwitch
+                checked={form.announcement_marquee_pause_on_hover}
+                onChange={(value) => updateField('announcement_marquee_pause_on_hover', value)}
+                label="Pause marquee on hover"
+              />
+            </div>
+          </div>
+
+          {/* Contrast warning (never blocks saving) */}
+          {(() => {
+            const ratio = contrastRatio(
+              form.announcement_marquee_background,
+              form.announcement_marquee_text_color,
+            )
+            if (ratio >= 4.5) return null
+            return (
+              <p role="status" className="rounded-lg bg-error-container px-3 py-2 text-xs font-medium text-on-error-container">
+                Low contrast ({ratio.toFixed(1)}:1) between text and background — the announcement may be hard to read. Aim for at least 4.5:1.
+              </p>
+            )
+          })()}
+
+          {/* Live preview */}
+          <div className="flex flex-col gap-1.5">
+            <span className={labelClassName}>Live Preview</span>
+            <div
+              className="overflow-hidden rounded-lg border border-outline-variant"
+              style={{ backgroundColor: HEX_COLOR_PATTERN.test(form.announcement_marquee_background) ? form.announcement_marquee_background : '#1f1e1d' }}
+              aria-label="Marquee preview"
+            >
+              <div
+                className="whitespace-nowrap px-4 py-2 text-center font-body-sm text-body-sm uppercase tracking-[0.15em]"
+                style={{ color: HEX_COLOR_PATTERN.test(form.announcement_marquee_text_color) ? form.announcement_marquee_text_color : '#faf8f3' }}
+              >
+                {form.announcement_marquee_text.trim() || 'UNIQUEKARTS IS NOW LIVE — DISCOVER OUR COLLECTION'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-6">
+        <SectionHeading
           title="Notifications"
           description="Transactional email behaviour. Credentials stay server-side and are never shown here."
         />
@@ -923,12 +1277,12 @@ export default function SettingsPage() {
             onClick={() => void handleSave()}
             disabled={!isDirty || isSaving}
             className={cn(
-              'px-5 py-2 rounded-lg bg-primary-container text-on-primary font-body-sm text-body-sm font-medium hover:bg-primary transition-all shadow-sm flex items-center gap-2 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed',
+              'px-5 py-2 rounded-lg bg-primary-container text-white font-body-sm text-body-sm font-medium hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all shadow-sm flex items-center gap-2 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed',
               isSaving && 'opacity-90 cursor-wait',
             )}
             type="button"
           >
-            <Save className="text-[18px]" />
+            <Save size={18} aria-hidden="true" />
             <span>{isSaving ? 'Saving…' : 'Save Changes'}</span>
           </button>
         </div>

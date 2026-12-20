@@ -16,6 +16,15 @@ export interface BackendStoreSettings {
   currency: string
   announcement_text: string | null
   announcement_visible: boolean
+  announcement_marquee_enabled: boolean
+  announcement_marquee_text: string | null
+  announcement_marquee_background: string
+  announcement_marquee_text_color: string
+  announcement_marquee_speed: string
+  announcement_marquee_pause_on_hover: boolean
+  launch_confetti_enabled: boolean
+  launch_confetti_trigger: string
+  launch_confetti_duration_seconds: number
   maintenance_mode: boolean
   maintenance_message: string | null
   shipping_fee: string | number
@@ -42,6 +51,15 @@ export interface StoreSettingsUpdate {
   timezone?: string
   announcement_text?: string | null
   announcement_visible?: boolean
+  announcement_marquee_enabled?: boolean
+  announcement_marquee_text?: string | null
+  announcement_marquee_background?: string
+  announcement_marquee_text_color?: string
+  announcement_marquee_speed?: string
+  announcement_marquee_pause_on_hover?: boolean
+  launch_confetti_enabled?: boolean
+  launch_confetti_trigger?: string
+  launch_confetti_duration_seconds?: number
   maintenance_mode?: boolean
   maintenance_message?: string | null
   shipping_fee?: number

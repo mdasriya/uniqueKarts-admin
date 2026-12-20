@@ -19,6 +19,7 @@ import ProductsTable from '@/features/products/components/ProductsTable'
 import ProductsTableSkeleton from '@/features/products/components/ProductsTableSkeleton'
 import ProductPagination from '@/features/products/components/ProductPagination'
 import PermanentDeleteDialog from '@/features/products/components/PermanentDeleteDialog'
+import InventoryDialog from '@/features/products/components/InventoryDialog'
 import { notify } from '@/lib/notify'
 import { Package, Store, AlertTriangle, FileEdit } from 'lucide-react'
 
@@ -56,6 +57,7 @@ export default function ProductsPage() {
   const [isPermanentDeleteLoading, setIsPermanentDeleteLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[] | null>(null)
+  const [inventoryProduct, setInventoryProduct] = useState<Product | null>(null)
   const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
   const navigate = useNavigate()
 
@@ -118,20 +120,17 @@ export default function ProductsPage() {
 
   // Catalog-wide low-stock alerts (independent of list pagination/filters).
   // Non-fatal: on failure the metric card falls back to "unavailable".
-  useEffect(() => {
-    let cancelled = false
-    productService
-      .getLowStockProducts()
-      .then((items) => {
-        if (!cancelled) setLowStockProducts(items)
-      })
-      .catch(() => {
-        if (!cancelled) setLowStockProducts(null)
-      })
-    return () => {
-      cancelled = true
+  const fetchLowStock = useCallback(async () => {
+    try {
+      setLowStockProducts(await productService.getLowStockProducts())
+    } catch {
+      setLowStockProducts(null)
     }
   }, [])
+
+  useEffect(() => {
+    void fetchLowStock()
+  }, [fetchLowStock])
 
   const handleFilterChange = (next: Partial<typeof filters>) => {
     setFilters((prev) => ({ ...prev, ...next }))
@@ -153,9 +152,13 @@ export default function ProductsPage() {
         navigate(`/admin/products/${product.id}/view`)
         closeAllMenus()
         break
-      case 'edit':
-      case 'inventory': {
+      case 'edit': {
         navigate(`/products/${product.id}/edit`)
+        closeAllMenus()
+        break
+      }
+      case 'inventory': {
+        setInventoryProduct(product)
         closeAllMenus()
         break
       }
@@ -370,6 +373,15 @@ export default function ProductsPage() {
           </div>
         </div>
       )}
+      <InventoryDialog
+        open={!!inventoryProduct}
+        onClose={() => setInventoryProduct(null)}
+        product={inventoryProduct}
+        onAdjusted={async () => {
+          await fetchProducts().catch(() => {})
+          await fetchLowStock()
+        }}
+      />
       <PermanentDeleteDialog
         open={!!productToPermanentlyDelete}
         onClose={() => setProductToPermanentlyDelete(null)}

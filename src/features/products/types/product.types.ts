@@ -44,6 +44,17 @@ export interface BackendVariant {
   updated_at: string
 }
 
+export interface StockAdjustmentResult {
+  variant_id: string
+  product_id: string
+  sku: string
+  delta: number
+  stock_before: number
+  stock_after: number
+  low_stock_threshold: number
+  reason: string | null
+}
+
 export interface BackendImage {
   id: string
   product_id: string

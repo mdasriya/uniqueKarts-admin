@@ -7,6 +7,7 @@ import {
   type LowStockProduct,
   type ProductCreateInput,
   type ProductUpdateInput,
+  type StockAdjustmentResult,
 } from '@/features/products/types/product.types'
 
 interface ListProductsParams {
@@ -137,6 +138,19 @@ export const productService = {
     }
   ) {
     return apiClient.patch(`/admin/products/${productId}/variants/${variantId}`, data)
+  },
+
+  /** Manual stock adjustment; backend locks the variant row and writes
+   * an inventory_movements audit row. Rejects if stock would go negative. */
+  async adjustVariantStock(
+    productId: string,
+    variantId: string,
+    data: { delta: number; reason?: string | null }
+  ): Promise<StockAdjustmentResult> {
+    return apiClient.post<StockAdjustmentResult>(
+      `/admin/products/${productId}/variants/${variantId}/stock-adjustments`,
+      data
+    )
   },
 
   async deleteVariant(productId: string, variantId: string): Promise<void> {

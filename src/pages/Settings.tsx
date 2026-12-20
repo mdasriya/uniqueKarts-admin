@@ -557,7 +557,7 @@ export default function SettingsPage() {
               className="px-4 py-2 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               type="button"
               onClick={handleDiscard}
-              disabled={!isDirty || isSaving}
+              disabled={isSaving}
             >
               Discard
             </button>
@@ -576,7 +576,7 @@ export default function SettingsPage() {
               type="button"
             >
               <Save size={18} aria-hidden="true" />
-              <span>{isSaving ? 'Saving…' : 'Save Changes'}</span>
+              <span className="text-white">{isSaving ? 'Saving…' : 'Save Changes'}</span>
             </button>
           </div>
         </div>
@@ -1277,7 +1277,7 @@ export default function SettingsPage() {
             className="px-4 py-2 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             type="button"
             onClick={handleDiscard}
-            disabled={!isDirty || isSaving}
+            disabled={isSaving}
           >
             Discard Changes
           </button>
@@ -1291,7 +1291,7 @@ export default function SettingsPage() {
             type="button"
           >
             <Save size={18} aria-hidden="true" />
-            <span>{isSaving ? 'Saving…' : 'Save Changes'}</span>
+            <span className="text-white">{isSaving ? 'Saving…' : 'Save Changes'}</span>
           </button>
         </div>
       </aside>

@@ -3,6 +3,7 @@ import {
   Layout,
   LayoutDashboard,
   Package,
+  ScrollText,
   List,
   ShoppingBag,
   Tag,
@@ -32,6 +33,7 @@ const MAIN_ITEMS: SidebarItem[] = [
 ]
 
 const SYSTEM_ITEMS: SidebarItem[] = [
+  { href: '/audit-logs', label: 'Audit Logs', icon: ScrollText },
   { href: '/admin-users', label: 'Admin Users', icon: Settings },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]

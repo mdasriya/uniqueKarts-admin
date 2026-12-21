@@ -117,9 +117,6 @@ export default function ProductForm({
   }>>([])
   const [variants, setVariants] = useState<VariantRow[]>([])
   const [images, setImages] = useState<ImageFile[]>([])
-  // Natural dimensions per image row (filled by the thumbnail onLoad) so
-  // admins see whether an image matches the recommended 1:1 card frame.
-  const [imageSizes, setImageSizes] = useState<Record<string, string>>({})
   const [attributes, setAttributes] = useState<AttributeRow[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
@@ -1172,11 +1169,6 @@ export default function ProductForm({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 pt-0">
-            <p className="text-xs text-secondary">
-              Recommended: square images, <strong>1200 × 1200 px (1:1)</strong> minimum
-              800 × 800, JPG/PNG/WebP. Storefront cards display images in a 1:1
-              frame — non-square images get letterboxed with empty space.
-            </p>
             <div className="flex justify-end mb-2">
               <button
                 onClick={addImage}
@@ -1205,15 +1197,6 @@ export default function ProductForm({
                             src={img.image_url}
                             alt=""
                             className="w-full h-full object-cover"
-                            onLoad={(e) => {
-                              const el = e.currentTarget
-                              if (el.naturalWidth > 0) {
-                                setImageSizes((prev) => ({
-                                  ...prev,
-                                  [img.id]: `${el.naturalWidth} × ${el.naturalHeight}`,
-                                }))
-                              }
-                            }}
                             onError={(e) => {
                               ;(e.target as HTMLImageElement).src =
                                 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22 viewBox=%220 0 200 200%22><rect fill=%22%23efeeec%22 width=%22200%22 height=%22200%22/><text fill=%22%23615e59%22 font-size=%2214%22 x=%2250%22 y=%22100%22 text-anchor=%22middle%22>Image</text></svg>'
@@ -1253,21 +1236,6 @@ export default function ProductForm({
                           placeholder="Alt text"
                           className="font-code-sm text-code-sm text-on-surface bg-transparent focus:outline-none w-full"
                         />
-                        {imageSizes[img.id] && (
-                          <span className="text-[10px] text-secondary">
-                            {imageSizes[img.id]}
-                            {(() => {
-                              const [w, h] = imageSizes[img.id]
-                                .split(' × ')
-                                .map(Number)
-                              if (w === h && w >= 800)
-                                return ' · Square ✓'
-                              if (w !== h)
-                                return ' · Not square — recommended 1200 × 1200'
-                              return ' · Recommended at least 800 × 800'
-                            })()}
-                          </span>
-                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

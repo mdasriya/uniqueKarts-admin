@@ -270,12 +270,7 @@ export default function CategoryFormDrawer({
                 <p className="font-body-sm text-body-sm text-error pt-0.5">
                   {imageUrlError || fieldErrors.image_url}
                 </p>
-              ) : (
-                <p className="text-xs text-secondary">
-                  Recommended: 1200 × 900 px (4:3 landscape), JPG/PNG/WebP.
-                  Category tiles display at 4:3.
-                </p>
-              )}
+              ) : null}
             </div>
 
             {form.imageUrl?.trim() && !imageUrlError && (

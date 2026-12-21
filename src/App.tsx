@@ -68,9 +68,6 @@ function App() {
       }
     >
       <RouterProvider router={router} />
-      {/* Single global toaster for the whole admin panel (incl. login page).
-          Styled to match admin design tokens: white surface, subtle border,
-          soft shadow, charcoal text, green success / red error icons. */}
       <Toaster
         position="top-right"
         reverseOrder={false}

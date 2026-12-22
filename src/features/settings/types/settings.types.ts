@@ -25,6 +25,21 @@ export interface BackendStoreSettings {
   launch_confetti_enabled: boolean
   launch_confetti_trigger: string
   launch_confetti_duration_seconds: number
+  hero_eyebrow: string
+  hero_title: string
+  hero_title_accent: string
+  hero_description: string | null
+  hero_primary_button_text: string
+  hero_primary_button_url: string
+  hero_secondary_button_text: string
+  hero_secondary_button_url: string
+  hero_trust_note: string | null
+  hero_side_text: string
+  hero_image_url: string | null
+  hero_secondary_image_url: string | null
+  categories_eyebrow: string
+  categories_title: string
+  categories_title_accent: string
   maintenance_mode: boolean
   maintenance_message: string | null
   shipping_fee: string | number
@@ -60,6 +75,21 @@ export interface StoreSettingsUpdate {
   launch_confetti_enabled?: boolean
   launch_confetti_trigger?: string
   launch_confetti_duration_seconds?: number
+  hero_eyebrow?: string
+  hero_title?: string
+  hero_title_accent?: string
+  hero_description?: string | null
+  hero_primary_button_text?: string
+  hero_primary_button_url?: string
+  hero_secondary_button_text?: string
+  hero_secondary_button_url?: string
+  hero_trust_note?: string | null
+  hero_side_text?: string
+  hero_image_url?: string | null
+  hero_secondary_image_url?: string | null
+  categories_eyebrow?: string
+  categories_title?: string
+  categories_title_accent?: string
   maintenance_mode?: boolean
   maintenance_message?: string | null
   shipping_fee?: number

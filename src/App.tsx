@@ -17,6 +17,7 @@ const CouponsPage = lazy(() => import('./features/coupons/CouponsPage'))
 const ReturnsPage = lazy(() => import('./features/returns/ReturnsPage'))
 const AuditLogsPage = lazy(() => import('./features/audit/AuditLogsPage'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
+const HomePage = lazy(() => import('./pages/Home'))
 const ComingSoon = lazy(() => import('./pages/ComingSoon'))
 
 const router = createBrowserRouter([
@@ -50,6 +51,7 @@ const router = createBrowserRouter([
           { path: 'coupons', element: <CouponsPage /> },
           { path: 'returns', element: <ReturnsPage /> },
           { path: 'audit-logs', element: <AuditLogsPage /> },
+          { path: 'home', element: <HomePage /> },
           { path: 'settings', element: <SettingsPage /> },
           { path: 'admin-users', element: <ComingSoon title="Admin Users" /> },
         ],

@@ -1,5 +1,6 @@
 import { useLocation, Link } from 'react-router'
 import {
+  Home,
   Layout,
   LayoutDashboard,
   Package,
@@ -24,6 +25,7 @@ interface SidebarItem {
 
 const MAIN_ITEMS: SidebarItem[] = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/home', label: 'Home', icon: Home },
   { href: '/products', label: 'Products', icon: Package },
   { href: '/categories', label: 'Categories', icon: List },
   { href: '/orders', label: 'Orders', icon: ShoppingBag },

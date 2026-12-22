@@ -14,6 +14,7 @@ const ROUTE_TITLES: ReadonlyArray<readonly [prefix: string, label: string]> = [
   ['/orders', 'Orders'],
   ['/users', 'Customers'],
   ['/admin-users', 'Admin Users'],
+  ['/home', 'Home'],
   ['/settings', 'Settings'],
   ['/inventory', 'Inventory'],
   ['/payments', 'Payments'],
